@@ -4,6 +4,7 @@ from decimal import Decimal
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     DateTime,
+    LargeBinary,
     ForeignKey,
     Index,
     Integer,
@@ -33,6 +34,7 @@ class Document(Base):
     status: Mapped[str] = mapped_column(String(20), default="pending")
     error: Mapped[str | None] = mapped_column(Text)
     access_tag: Mapped[str] = mapped_column(String(50), default="general")
+    raw: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     chunks: Mapped[list["Chunk"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
 
@@ -108,3 +110,20 @@ class Sale(Base):
     quantity: Mapped[int] = mapped_column(Integer)
     unit_price: Mapped[Decimal] = mapped_column(MONEY)
     sold_on: Mapped[date]
+
+
+class RequestEvent(Base):
+    """One row per /ask request. Stores timings and tool names only, never document text or secrets."""
+
+    __tablename__ = "request_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(36), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    route: Mapped[str | None] = mapped_column(String(10))
+    retrieved_chunks: Mapped[int] = mapped_column(Integer, default=0)
+    tools: Mapped[str] = mapped_column(Text, default="")
+    tool_ms: Mapped[float] = mapped_column(Numeric(10, 1), default=0)
+    llm_ms: Mapped[float] = mapped_column(Numeric(10, 1), default=0)
+    total_ms: Mapped[float] = mapped_column(Numeric(10, 1), default=0)
+    success: Mapped[bool] = mapped_column(default=True)
+    error: Mapped[str | None] = mapped_column(Text)

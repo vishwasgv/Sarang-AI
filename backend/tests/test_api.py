@@ -1,0 +1,69 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.main import app, settings
+from app.database.seed import seed
+from app.database.session import get_db
+from app.services.llm.adapter import LLMReply, ToolCall, get_llm
+from tests.conftest import SAMPLES
+from tests.fakes import ScriptedLLM
+
+
+@pytest.fixture()
+def client(pg, monkeypatch):
+    monkeypatch.setattr(settings, "api_key", "k")
+    app.dependency_overrides[get_db] = lambda: pg
+    yield TestClient(app, headers={"x-api-key": "k"})
+    app.dependency_overrides.clear()
+
+
+def _upload(client, name="inventory_policy.md"):
+    return client.post("/documents", files={"file": (name, (SAMPLES / name).read_bytes())})
+
+
+def test_auth_required(client):
+    assert TestClient(app).get("/documents").status_code == 401
+
+
+def test_upload_list_reindex_delete(client):
+    r = _upload(client)
+    assert r.status_code == 201 and r.json()["status"] == "indexed" and r.json()["chunks"] >= 1
+    doc_id = r.json()["id"]
+    assert _upload(client).status_code == 409
+    assert client.get("/documents").json()[0]["id"] == doc_id
+    assert client.post(f"/documents/{doc_id}/reindex").json()["status"] == "indexed"
+    assert client.delete(f"/documents/{doc_id}").status_code == 200
+    assert client.get("/documents").json() == []
+
+
+def test_bad_upload_rejected(client):
+    assert client.post("/documents", files={"file": ("a.exe", b"x")}).status_code == 422
+
+
+def test_ask_validation(client):
+    assert client.post("/ask", json={"question": "x"}).status_code == 422
+
+
+def test_ask_returns_evidence_and_logs_event(client, pg):
+    seed(pg)
+    llm = ScriptedLLM(LLMReply("", [ToolCall("1", "get_product_inventory", {"sku": "WID-100"})]), LLMReply("30 units in stock."))
+    app.dependency_overrides[get_llm] = lambda: llm
+    r = client.post("/ask", json={"question": "How many units of WID-100 are in stock?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["route"] == "data" and body["tool_runs"][0]["result"]["current_quantity"] == 30
+    ev = client.get("/observability/events").json()[0]
+    assert ev["request_id"] == body["request_id"] and ev["tools"] == "get_product_inventory" and ev["success"]
+
+
+def test_llm_outage_is_reported_honestly(client, pg):
+    from app.services.llm.adapter import LLMUnavailable
+
+    class Down:
+        def chat(self, *a, **k):
+            raise LLMUnavailable("connection refused")
+
+    app.dependency_overrides[get_llm] = lambda: Down()
+    r = client.post("/ask", json={"question": "stock of WID-100?"})
+    assert r.status_code == 502
+    assert client.get("/observability/events").json()[0]["success"] is False

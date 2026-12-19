@@ -23,7 +23,7 @@ def ingest_bytes(db: Session, filename: str, data: bytes, access_tag: str = "gen
     existing = db.scalar(select(Document).where(Document.content_hash == digest))
     if existing:
         raise DuplicateDocument(existing)
-    doc = Document(name=filename, content_hash=digest, file_type=ftype, status="processing", access_tag=access_tag)
+    doc = Document(name=filename, content_hash=digest, file_type=ftype, status="processing", access_tag=access_tag, raw=data)
     db.add(doc)
     db.commit()
     _index(db, doc, data)
@@ -56,3 +56,17 @@ def delete_document(db: Session, document_id: int) -> bool:
     db.delete(doc)
     db.commit()
     return True
+
+
+def reindex_document(db: Session, document_id: int) -> Document | None:
+    doc = db.get(Document, document_id)
+    if doc is None:
+        return None
+    if doc.raw is None:
+        doc.status, doc.error = "failed", "Original file not stored; delete and re-upload"
+        db.commit()
+        return doc
+    doc.status = "processing"
+    db.commit()
+    _index(db, doc, bytes(doc.raw))
+    return db.get(Document, document_id)
