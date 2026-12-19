@@ -70,6 +70,7 @@ class AgentResult:
     invalid_labels: list[int] = field(default_factory=list)
     retrieved: list[RetrievedChunk] = field(default_factory=list)
     plan: list[str] = field(default_factory=list)
+    agents: list[dict] = field(default_factory=list)
     verification: dict = field(default_factory=dict)
     error: str | None = None
 
@@ -157,11 +158,16 @@ def run_agent(db: Session, llm: LLM, question: str, history: list[tuple[str, str
         result.answer = ""
         return result
 
+    return finalize(llm, result, messages, question, SYSTEM)
+
+
+def finalize(llm: LLM, result: "AgentResult", messages: list[dict], question: str, system: str) -> "AgentResult":
+    """Shared by both agent modes: validate citations, one repair turn if none, verify numbers."""
     result.citations, result.invalid_labels = validate_citations(result.answer, result.retrieved)
     if result.retrieved and result.answer and not result.citations:
         labels = ", ".join(f"[C{c.chunk_id}]" for c in result.retrieved)
         try:  # one bounded repair turn: ask for citations, then re-validate against real chunks
-            fix = llm.chat(SYSTEM, [*messages, {"role": "assistant", "content": result.answer},
+            fix = llm.chat(system, [*messages, {"role": "assistant", "content": result.answer},
                                     {"role": "user", "content": f"Rewrite your answer, keeping the numbers, and cite the document excerpts you relied on using only these labels: {labels}."}])
             cited, invalid = validate_citations(fix.text, result.retrieved)
             if cited:

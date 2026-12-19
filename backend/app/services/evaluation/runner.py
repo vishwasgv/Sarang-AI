@@ -14,6 +14,7 @@ from app.database.seed import seed
 from app.database.session import SessionLocal
 from app.models.tables import Document
 from app.services.agents.agent import run_agent
+from app.services.agents.multi import run_multi_agent
 from app.services.ingestion.service import DuplicateDocument, ingest_bytes
 from app.services.llm.adapter import get_llm
 from app.services.retrieval.service import retrieve
@@ -49,11 +50,11 @@ def retrieval_eval(db, cases, k: int) -> dict:
             "mean_latency_ms": round(statistics.mean(r["latency_ms"] for r in rows), 1), "results": rows}
 
 
-def agent_eval(db, cases) -> dict:
+def agent_eval(db, cases, runner=run_agent) -> dict:
     llm, rows = get_llm(), []
     for c in cases:
         t = time.perf_counter()
-        r = run_agent(db, llm, c["question"])
+        r = runner(db, llm, c["question"])
         total = (time.perf_counter() - t) * 1000
         called = [x.name for x in r.tool_runs]
         expected = c.get("expect_tools", [])
@@ -102,8 +103,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["retrieval", "agent", "all"], default="all")
     ap.add_argument("-k", type=int, default=3)
+    ap.add_argument("--agent-mode", choices=["single", "multi"], default="single")
+    ap.add_argument("--only", default="", help="comma-separated case ids, e.g. C01,C02")
     args = ap.parse_args()
     cases = json.loads(CASES.read_text(encoding="utf-8"))
+    if args.only:
+        wanted = set(args.only.split(","))
+        cases = [c for c in cases if c["id"] in wanted]
     report = {"generated_at": datetime.now(timezone.utc).isoformat(), "total_cases": len(cases)}
     with SessionLocal() as db:
         prepare(db)
@@ -113,8 +119,9 @@ def main() -> None:
             from app.core.config import get_settings
             s = get_settings()
             report["llm"] = {"provider": s.llm_provider, "model": s.llm_model}
-            report["agent"] = agent_eval(db, cases)
-    out = ROOT / "evaluation" / "reports" / f"report_{args.mode}_{datetime.now():%Y%m%d_%H%M%S}.json"
+            key, fn = ("agent_multi", run_multi_agent) if args.agent_mode == "multi" else ("agent", run_agent)
+            report[key] = agent_eval(db, cases, fn)
+    out = ROOT / "evaluation" / "reports" / f"report_{args.mode}{'_multi' if args.agent_mode == 'multi' else ''}_{datetime.now():%Y%m%d_%H%M%S}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
     print(out)

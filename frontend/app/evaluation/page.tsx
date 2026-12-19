@@ -10,13 +10,14 @@ export default function Evaluation() {
   if (err) return <div className="rounded-lg border bg-white p-6 text-sm text-slate-700"><p className="font-medium">No evaluation data available.</p><p className="mt-1 text-slate-600">{err}</p></div>;
   if (!data) return <p className="text-sm text-slate-700">Loading…</p>;
   const pct = (v: number | null | undefined) => (v == null ? "n/a" : `${(v * 100).toFixed(0)}%`);
-  const r = data.retrieval, a = data.agent;
+  const r = data.retrieval, a = data.agent, m = data.agent_multi;
   return (
     <div className="space-y-6">
       <div><h1 className="text-3xl font-bold tracking-tight text-brand-950">Evaluation</h1><p className="mt-1 text-lg text-slate-700">Latest recorded run. Content checks are string heuristics, not answer-quality scores.</p></div>
       {r && <Tiles cols="md:grid-cols-4" items={[["Retrieval cases", r.cases], [`Recall@${r.k}`, r.recall_at_k.toFixed(3)], ["MRR", r.mrr.toFixed(3)], ["Mean retrieval ms", r.mean_latency_ms]]} />}
       {a ? <Tiles cols="md:grid-cols-3" items={[["Agent cases", a.cases], ["Tool selection", pct(a.tool_selection_accuracy)], ["Unnecessary tool calls", pct(a.unnecessary_tool_call_rate)], ["Tool success", pct(a.tool_execution_success)], ["Citation validity", pct(a.citation_validity_rate)], ["Cited when docs used", pct(a.citation_rate_when_kb_used)], ["Content check (heuristic)", pct(a.content_check_pass_rate_heuristic)], ["Answers with unverified numbers", pct(a.answers_with_unverified_numbers_rate)], ["Mean latency", a.mean_latency_ms ? `${(a.mean_latency_ms / 1000).toFixed(1)} s` : "n/a"]]} />
         : <p className="text-sm text-slate-600">No agent run recorded yet.</p>}
+      {m && <><h2 className="text-lg font-bold text-brand-950">Multi-agent mode</h2><Tiles cols="md:grid-cols-3" items={[["Cases", m.cases], ["Tool selection", pct(m.tool_selection_accuracy)], ["Unnecessary tool calls", pct(m.unnecessary_tool_call_rate)], ["Cited when docs used", pct(m.citation_rate_when_kb_used)], ["Content check (heuristic)", pct(m.content_check_pass_rate_heuristic)], ["Mean latency", m.mean_latency_ms ? `${(m.mean_latency_ms / 1000).toFixed(1)} s` : "n/a"]]} /></>}
       {data.llm && <p className="text-sm text-slate-700">Model: {data.llm.provider} / {data.llm.model}. {a?.note}</p>}
       <Table title="Retrieval results" rows={r?.results} cols={["id", "category", "rank", "hit", "latency_ms"]} />
       <Table title="Agent results" rows={a?.results} cols={["id", "category", "route", "tool_selection_correct", "citations_valid", "latency_ms", "error"]} />

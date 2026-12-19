@@ -17,6 +17,7 @@ from app.core.config import get_settings
 from app.database.session import SessionLocal, get_db
 from app.models.tables import Chunk, Document, RequestEvent
 from app.services.agents.agent import run_agent
+from app.services.agents.multi import run_multi_agent
 from app.services.ingestion.parsers import IngestionError
 from app.services.ingestion.service import DuplicateDocument, delete_document, register_upload, run_indexing
 from app.services.llm.adapter import get_llm
@@ -58,6 +59,7 @@ class Turn(BaseModel):
 class AskBody(BaseModel):
     question: str = Field(min_length=3, max_length=2000)
     history: list[Turn] = Field(default_factory=list, max_length=6)
+    mode: str = Field(default="single", pattern="^(single|multi)$")
 
 
 @app.get("/health")
@@ -124,7 +126,8 @@ def remove(doc_id: int, db: Session = Depends(get_db)):
 @app.post("/ask", dependencies=[Depends(require_key)])
 def ask(body: AskBody, db: Session = Depends(get_db), llm=Depends(get_llm)):
     request_id, start = str(uuid.uuid4()), time.perf_counter()
-    result = run_agent(db, llm, body.question, [(t.question, t.answer) for t in body.history])
+    runner = run_multi_agent if body.mode == "multi" else run_agent
+    result = runner(db, llm, body.question, [(t.question, t.answer) for t in body.history])
     total = (time.perf_counter() - start) * 1000
     tool_ms = sum(t.duration_ms for t in result.tool_runs)
     db.add(RequestEvent(
@@ -141,7 +144,7 @@ def ask(body: AskBody, db: Session = Depends(get_db), llm=Depends(get_llm)):
         "request_id": request_id, "route": result.route, "answer": result.answer,
         "citations": [c.__dict__ for c in result.citations], "invalid_citation_labels": result.invalid_labels,
         "retrieved_sources": [{"chunk_id": c.chunk_id, "document_name": c.document_name, "page": c.page, "excerpt": c.text, "similarity": c.similarity} for c in result.retrieved],
-        "plan": result.plan, "verification": result.verification,
+        "plan": result.plan, "agents": result.agents, "mode": body.mode, "verification": result.verification,
         "tool_runs": [t.__dict__ for t in result.tool_runs], "total_ms": round(total),
     }
 
@@ -164,13 +167,13 @@ def latest_evaluation():
     if not reports:
         raise HTTPException(404, "No evaluation report yet. Run: python -m app.services.evaluation.runner")
     merged: dict = {}
-    for kind in ("retrieval", "agent"):  # newest report that contains each section
+    for kind in ("retrieval", "agent", "agent_multi"):  # newest report that contains each section
         for path in reversed(reports):
             data = json.loads(path.read_text(encoding="utf-8"))
             if kind in data:
                 merged[kind] = data[kind]
                 merged.setdefault("generated_at", {})[kind] = data["generated_at"]
-                if "llm" in data and kind == "agent":
+                if "llm" in data and kind in ("agent", "agent_multi"):
                     merged["llm"] = data["llm"]
                 break
     return merged

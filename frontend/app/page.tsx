@@ -17,6 +17,7 @@ export default function Assistant() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [multi, setMulti] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const end = useRef<HTMLDivElement>(null);
 
@@ -36,7 +37,7 @@ export default function Assistant() {
     setBusy(true);
     setTurns((t) => [...t, { question }]);
     try {
-      const answer = await api<Answer>("/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, history }) });
+      const answer = await api<Answer>("/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, history, mode: multi ? "multi" : "single" }) });
       setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, answer } : x)));
     } catch (e) {
       setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, error: e instanceof Error ? e.message : String(e) } : x)));
@@ -92,6 +93,9 @@ export default function Assistant() {
       </div>
       <form onSubmit={(e) => { e.preventDefault(); send(); }} className="sticky bottom-0 mt-6 flex gap-2 bg-gradient-to-t from-[#F5FBFE] via-[#F5FBFE] to-transparent pb-3 pt-6">
         <label htmlFor="q" className="sr-only">Your question</label>
+        <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border-2 border-brand-200 bg-white px-3 text-sm font-semibold text-brand-900" title="Separate document, data and writer agents. Slower, more model calls.">
+          <input type="checkbox" checked={multi} onChange={(e) => setMulti(e.target.checked)} className="h-4 w-4 accent-brand-600" />Multi-agent
+        </label>
         <input id="q" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Ask a question about your documents or stock…" autoComplete="off"
           className="flex-1 rounded-xl border-2 border-brand-200 bg-white px-4 py-3 text-base shadow-card placeholder:text-slate-500 focus:border-brand-500" />
         <button type="submit" disabled={busy || text.trim().length < 3} className="rounded-xl bg-brand-700 px-6 py-3 text-base font-bold text-white shadow-card hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-40">{busy ? "Working…" : "Ask"}</button>
@@ -121,6 +125,16 @@ function AnswerCard({ a }: { a: Answer }) {
         </p>
       )}
       {a.invalid_citation_labels.length > 0 && <p className="text-sm font-medium text-red-800">Rejected unverifiable citation labels: {a.invalid_citation_labels.join(", ")}</p>}
+      {a.agents && a.agents.length > 0 && (
+        <Section title="Agents that worked on this" tone="brand">
+          {a.agents.map((g, i) => (
+            <details key={i} className="rounded-lg border border-brand-200 bg-white p-3 text-base">
+              <summary className="cursor-pointer font-medium">{g.agent} <span className="font-normal text-slate-700">· tools: {g.tools_offered.length ? g.tools_offered.join(", ") : "none"}</span></summary>
+              <p className="mt-2 whitespace-pre-wrap leading-7 text-slate-800">{g.findings}</p>
+            </details>
+          ))}
+        </Section>
+      )}
       {a.plan.length > 0 && (
         <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-slate-700" aria-label="Plan">
           {a.plan.map((s, i) => <li key={i} className="flex items-center gap-1"><span className="rounded-md bg-brand-50 px-2 py-0.5 text-brand-900">{s}</span>{i < a.plan.length - 1 && <span aria-hidden className="text-brand-500">→</span>}</li>)}

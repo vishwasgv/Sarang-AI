@@ -25,5 +25,5 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export type Citation = { supported: boolean; chunk_id: number; document_name: string; page: number | null; excerpt: string; similarity: number };
 export type ToolRun = { name: string; arguments: Record<string, unknown>; ok: boolean; result: unknown; duration_ms: number };
 export type Source = { chunk_id: number; document_name: string; page: number | null; excerpt: string; similarity: number };
-export type Answer = { plan: string[]; verification: { checked: number; unverified: number[]; all_verified: boolean }; request_id: string; retrieved_sources: Source[]; route: string; answer: string; citations: Citation[]; invalid_citation_labels: number[]; tool_runs: ToolRun[]; total_ms: number };
+export type Answer = { agents?: { agent: string; tools_offered: string[]; findings: string }[]; mode?: string; plan: string[]; verification: { checked: number; unverified: number[]; all_verified: boolean }; request_id: string; retrieved_sources: Source[]; route: string; answer: string; citations: Citation[]; invalid_citation_labels: number[]; tool_runs: ToolRun[]; total_ms: number };
 export type Doc = { id: number; name: string; status: string; error: string | null; chunks: number; created_at: string };
