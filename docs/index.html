@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sarang AI — Enterprise Knowledge &amp; Operations Agent</title>
+<style>
+:root{--b5:#00AEEF;--b7:#00739F;--b9:#052B3D;--bg:#F5FBFE}
+*{box-sizing:border-box}body{margin:0;font:17px/1.65 system-ui,Segoe UI,Roboto,sans-serif;color:#0f172a;background:var(--bg)}
+header{background:linear-gradient(90deg,#052B3D,#00526F);color:#fff;padding:14px 0}
+.w{max-width:980px;margin:0 auto;padding:0 20px}header .w{display:flex;justify-content:space-between;align-items:center}
+header b span{color:var(--b5)}header a{color:#fff;font-weight:600;margin-left:18px}
+.hero{background:linear-gradient(135deg,#00AEEF,#6AD0F5);border-radius:18px;padding:34px;margin:28px 0}
+h1{margin:0 0 8px;font-size:34px;color:var(--b9)}.hero p{margin:0;color:var(--b9);font-size:19px;max-width:660px}
+h2{color:var(--b9);margin:38px 0 10px;font-size:26px}
+.chips span{display:inline-block;background:#ffffffcc;color:#043e56;font-weight:600;font-size:14px;padding:4px 12px;border-radius:99px;margin:14px 8px 0 0}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #b9e7f9;border-radius:12px;overflow:hidden;font-size:15.5px}
+th{background:#EFFAFE;color:#043e56;text-align:left;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}th,td{padding:9px 12px;border-top:1px solid #dff3fb}
+.shot{background:#fff;border:1px solid #b9e7f9;border-radius:14px;padding:10px;margin:14px 0}.shot img{width:100%;border-radius:8px;display:block}.shot p{margin:8px 4px 2px;color:#334155;font-size:15px}
+.note{background:#fff7e6;border:1px solid #f3d18b;border-radius:12px;padding:14px 18px;color:#5b3d00}
+a{color:var(--b7)}footer{margin:44px 0 30px;color:#475569;font-size:14px}
+</style></head><body>
+<header><div class="w"><b>Sarang <span>AI</span></b><nav><a href="https://github.com/vishwasgv/Sarang-AI">GitHub repository</a></nav></div></header>
+<main class="w">
+<div class="hero"><h1>Enterprise Knowledge &amp; Operations Agent</h1>
+<p>Answers business questions by combining policy documents (semantic search) with live inventory, purchase and sales records (typed database tools), shows the evidence for each claim and checks every number.</p>
+<div class="chips"><span>RAG + pgvector</span><span>Agent with typed tools</span><span>Single &amp; multi-agent modes</span><span>Evaluation harness</span><span>FastAPI · Next.js</span></div></div>
+<div class="note"><b>This is a static showcase.</b> The live app needs PostgreSQL with pgvector and a language model running locally, so it is not hosted here. Everything below is real output from the repository: screenshots of the running app and results from the evaluation reports in <code>evaluation/reports/</code>. All business data is synthetic.</div>
+
+<h2>The app</h2>
+<div class="shot"><img src="img/assistant.jpg" alt="Assistant page"><p>Assistant: example questions, a Multi-agent switch, and answers with document and database evidence.</p></div>
+<div class="shot"><img src="img/knowledge.jpg" alt="Knowledge base page"><p>Knowledge Base: upload PDF, Markdown or text; chunked and embedded in the background.</p></div>
+<div class="shot"><img src="img/evaluation.jpg" alt="Evaluation page"><p>Evaluation: metrics read from the latest recorded run.</p></div>
+
+<h2>Measured results (22 cases, local qwen2.5:3b on a laptop CPU)</h2>
+<table><tr><th>Metric</th><th>Single agent</th><th>Multi-agent</th></tr>
+<tr><td>Tool selection correct</td><td>100%</td><td>100%</td></tr>
+<tr><td>Citation validity</td><td>100%</td><td>100%</td></tr>
+<tr><td>Cited when documents used</td><td>92%</td><td>92%</td></tr>
+<tr><td>Content check (string heuristic)</td><td>94%</td><td>100%</td></tr>
+<tr><td>Answers with a number not in the evidence</td><td>0%</td><td>0%</td></tr>
+<tr><td>Mean latency</td><td>15.9 s</td><td>29.9 s</td></tr></table>
+<p>Retrieval Recall@3 and MRR are both 1.0, but the corpus is only four short documents, so that is an easy test. Each mode was run once; a one-case difference is within noise.</p>
+
+<h2>What is verified, and what is not</h2>
+<table><tr><th>Item</th><th>Status</th></tr>
+<tr><td>76 automated tests (including 2 against the live model)</td><td>Pass</td></tr>
+<tr><td>GitHub Actions: backend, frontend, Docker compose smoke test, CloudFormation lint</td><td>Pass</td></tr>
+<tr><td>Browser end-to-end checks against the real API, database and model</td><td>Done</td></tr>
+<tr><td>AWS deployment</td><td>Template lints clean; never created in an account</td></tr>
+<tr><td>Anthropic Claude adapter</td><td>Unit-tested only; never run live (no API key)</td></tr>
+<tr><td>Known weakness</td><td>Combined questions are slow (40–125 s) and the 3B model sometimes makes an extra tool call</td></tr></table>
+<p>Read the <a href="https://github.com/vishwasgv/Sarang-AI#readme">README</a>, <a href="https://github.com/vishwasgv/Sarang-AI/blob/main/ARCHITECTURE_DECISIONS.md">architecture decisions</a> and <a href="https://github.com/vishwasgv/Sarang-AI/blob/main/INTERVIEW_GUIDE.md">bugs found by testing</a> for the details.</p>
+<footer>Sarang AI is a portfolio project. Synthetic data only.</footer>
+</main></body></html>
