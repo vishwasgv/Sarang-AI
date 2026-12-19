@@ -1,0 +1,109 @@
+{
+  "generated_at": "2026-12-19T07:30:25.475360+00:00",
+  "total_cases": 22,
+  "retrieval": {
+    "k": 3,
+    "cases": 12,
+    "recall_at_k": 1.0,
+    "mrr": 1.0,
+    "mean_latency_ms": 20.4,
+    "results": [
+      {
+        "id": "D01",
+        "category": "document",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 15.2
+      },
+      {
+        "id": "D02",
+        "category": "document",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 16.6
+      },
+      {
+        "id": "D03",
+        "category": "document",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 13.8
+      },
+      {
+        "id": "D04",
+        "category": "document",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 15.5
+      },
+      {
+        "id": "D05",
+        "category": "document",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 19.3
+      },
+      {
+        "id": "D06",
+        "category": "document",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 27.8
+      },
+      {
+        "id": "D07",
+        "category": "document",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 31.6
+      },
+      {
+        "id": "D08",
+        "category": "document",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 25.5
+      },
+      {
+        "id": "D09",
+        "category": "document",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 21.6
+      },
+      {
+        "id": "D10",
+        "category": "document",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 17.7
+      },
+      {
+        "id": "C01",
+        "category": "combined",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 22.3
+      },
+      {
+        "id": "C02",
+        "category": "combined",
+        "rank": 1,
+        "hit": true,
+        "reciprocal_rank": 1.0,
+        "latency_ms": 18.5
+      }
+    ]
+  }
+}

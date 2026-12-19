@@ -62,3 +62,10 @@ def test_discrepancy_seed(pg):
     llm = ScriptedLLM(LLMReply("", [ToolCall("1", "identify_inventory_discrepancy", {"sku": "PAD-400"})]), LLMReply("30 missing"))
     run = run_agent(pg, llm, "Any discrepancy for PAD-400?").tool_runs[0]
     assert run.result["quantity_discrepancy"] == -30 and run.result["value_discrepancy"] == "-33.00"
+
+
+def test_smalltalk_gets_no_tools(pg):
+    assert classify("Hello, what can you help me with?") == "none"
+    llm = ScriptedLLM(LLMReply("I can answer questions about your documents and stock."))
+    r = run_agent(pg, llm, "Hello, what can you help me with?")
+    assert r.tool_runs == [] and llm.calls[0]["tools"] == []

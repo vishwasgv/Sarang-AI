@@ -25,6 +25,7 @@ DOC_WORDS = re.compile(r"\b(policy|document|documentation|guideline|rule|terms|a
 DATA_WORDS = re.compile(
     r"\b(stock|inventory|quantity|units|sold|sales|purchase|purchased|value|valuation|discrepanc\w*|reorder|below|minimum)\b", re.I
 )
+SMALLTALK = re.compile(r"^\s*(hi|hello|hey|thanks|thank you|good (morning|afternoon|evening)|what can you (do|help)|who are you)\b", re.I)
 SKU = re.compile(r"\b[A-Z]{2,5}-\d{1,5}\b")
 
 BUSINESS_TOOLS = {
@@ -70,6 +71,8 @@ class AgentResult:
 
 
 def classify(question: str) -> str:
+    if SMALLTALK.search(question) and not SKU.search(question):
+        return "none"
     wants_docs = bool(DOC_WORDS.search(question))
     wants_data = bool(DATA_WORDS.search(question)) or bool(SKU.search(question))
     if wants_docs and wants_data:
