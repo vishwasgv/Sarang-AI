@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://sarang:sarang@localhost:5432/sarang_ai"
+    database_url: str = "postgresql+psycopg://sarang:sarang@localhost:5433/sarang_ai"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     embedding_dim: int = 384
     # Words, not word-pieces. MiniLM truncates at 256 word-pieces, so 150 words stays safely under it.
