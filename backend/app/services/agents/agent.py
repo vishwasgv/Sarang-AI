@@ -103,13 +103,19 @@ def _hint_skus(db: Session, question: str) -> list[str]:
     return sorted(found)
 
 
-def run_agent(db: Session, llm: LLM, question: str) -> AgentResult:
+MEMORY_TURNS = 3
+
+
+def run_agent(db: Session, llm: LLM, question: str, history: list[tuple[str, str]] | None = None) -> AgentResult:
     settings = get_settings()
     route = classify(question)
     result = AgentResult(answer="", route=route)
     skus = _hint_skus(db, question)
     note = f"\nProduct SKUs mentioned or matched: {', '.join(skus)}" if skus else ""
-    messages: list[dict] = [{"role": "user", "content": question + note}]
+    messages: list[dict] = []
+    for past_q, past_a in (history or [])[-MEMORY_TURNS:]:  # bounded conversation memory
+        messages += [{"role": "user", "content": past_q[:1000]}, {"role": "assistant", "content": past_a[:1500]}]
+    messages.append({"role": "user", "content": question + note})
     tools = _tool_specs(route)
 
     try:

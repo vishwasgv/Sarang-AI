@@ -82,3 +82,12 @@ def test_uncited_answer_gets_one_repair_turn(pg):
     )
     r = run_agent(pg, llm, "According to the policy document, what is the minimum stock level?")
     assert r.citations and r.citations[0].chunk_id == cid and len(llm.calls) == 3
+
+
+def test_history_is_passed_and_bounded(pg):
+    seed(pg)
+    llm = ScriptedLLM(LLMReply("It is WID-100."))
+    history = [(f"q{i}", f"a{i}") for i in range(6)]
+    run_agent(pg, llm, "Hello again", history)
+    sent = llm.calls[0]["messages"]
+    assert len(sent) == 7 and sent[0]["content"] == "q3" and sent[-1]["content"].startswith("Hello again")

@@ -29,8 +29,14 @@ def require_key(x_api_key: str = Header(default="")):
         raise HTTPException(401, "Invalid or missing API key")
 
 
+class Turn(BaseModel):
+    question: str = Field(max_length=2000)
+    answer: str = Field(max_length=4000)
+
+
 class AskBody(BaseModel):
     question: str = Field(min_length=3, max_length=2000)
+    history: list[Turn] = Field(default_factory=list, max_length=6)
 
 
 @app.get("/health")
@@ -79,7 +85,7 @@ def remove(doc_id: int, db: Session = Depends(get_db)):
 @app.post("/ask", dependencies=[Depends(require_key)])
 def ask(body: AskBody, db: Session = Depends(get_db), llm=Depends(get_llm)):
     request_id, start = str(uuid.uuid4()), time.perf_counter()
-    result = run_agent(db, llm, body.question)
+    result = run_agent(db, llm, body.question, [(t.question, t.answer) for t in body.history])
     total = (time.perf_counter() - start) * 1000
     tool_ms = sum(t.duration_ms for t in result.tool_runs)
     db.add(RequestEvent(

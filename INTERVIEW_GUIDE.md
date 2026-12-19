@@ -20,7 +20,7 @@ See `ARCHITECTURE_DECISIONS.md`. The two I would lead with: (1) numbers come fro
 
 **Why did you drop LangChain?** Control and testability with small local models. I can name the trade-off: I give up LangChain's ecosystem (memory, callbacks, integrations) and own the loop.
 
-**Does the agent have memory?** No cross-turn conversation memory yet; the UI shows history but each question is answered independently. That is an honest gap versus the "memory" requirement in typical agent definitions.
+**Does the agent have memory?** Short-term only: the UI sends the last 3 question/answer pairs and the agent prepends them (truncated). There is no long-term or cross-session memory, and facts from earlier turns are not re-verified against tools.
 
 **What fails?** A 3B local model sometimes picks a different (but still valid) tool, omits citations (hence the repair turn) and is slow (tens of seconds). Each is visible in the evaluation report.
 

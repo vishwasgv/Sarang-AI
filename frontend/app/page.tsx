@@ -16,7 +16,7 @@ export default function Assistant() {
     setBusy(true);
     setTurns((t) => [...t, { question }]);
     try {
-      const answer = await api<Answer>("/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question }) });
+      const answer = await api<Answer>("/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, history: turns.filter((x) => x.answer).slice(-3).map((x) => ({ question: x.question, answer: x.answer!.answer })) }) });
       setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, answer } : x)));
     } catch (e) {
       setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, error: String(e) } : x)));
