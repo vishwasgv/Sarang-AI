@@ -17,7 +17,7 @@ export default function Assistant() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [multi, setMulti] = useState(false);
+  const [mode, setMode] = useState<"single" | "multi" | "langchain">("single");
   const [elapsed, setElapsed] = useState(0);
   const end = useRef<HTMLDivElement>(null);
 
@@ -37,7 +37,7 @@ export default function Assistant() {
     setBusy(true);
     setTurns((t) => [...t, { question }]);
     try {
-      const answer = await api<Answer>("/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, history, mode: multi ? "multi" : "single" }) });
+      const answer = await api<Answer>("/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, history, mode }) });
       setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, answer } : x)));
     } catch (e) {
       setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, error: e instanceof Error ? e.message : String(e) } : x)));
@@ -93,9 +93,13 @@ export default function Assistant() {
       </div>
       <form onSubmit={(e) => { e.preventDefault(); send(); }} className="sticky bottom-0 mt-6 flex gap-2 bg-gradient-to-t from-[#F5FBFE] via-[#F5FBFE] to-transparent pb-3 pt-6">
         <label htmlFor="q" className="sr-only">Your question</label>
-        <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border-2 border-brand-200 bg-white px-3 text-sm font-semibold text-brand-900" title="Separate document, data and writer agents. Slower, more model calls.">
-          <input type="checkbox" checked={multi} onChange={(e) => setMulti(e.target.checked)} className="h-4 w-4 accent-brand-600" />Multi-agent
-        </label>
+        <select aria-label="Agent mode" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)} disabled={busy}
+          className="rounded-xl border-2 border-brand-200 bg-white px-3 text-sm font-semibold text-brand-900"
+          title="Single: one tool-using agent. Multi-agent: separate document, data and writer agents. LangChain: the same tools on a LangChain/LangGraph agent.">
+          <option value="single">Single agent</option>
+          <option value="multi">Multi-agent</option>
+          <option value="langchain">LangChain agent</option>
+        </select>
         <input id="q" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Ask a question about your documents or stock…" autoComplete="off"
           className="flex-1 rounded-xl border-2 border-brand-200 bg-white px-4 py-3 text-base shadow-card placeholder:text-slate-500 focus:border-brand-500" />
         <button type="submit" disabled={busy || text.trim().length < 3} className="rounded-xl bg-brand-700 px-6 py-3 text-base font-bold text-white shadow-card hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-40">{busy ? "Working…" : "Ask"}</button>

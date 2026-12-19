@@ -76,6 +76,17 @@ class AgentResult:
 
 
 def classify(question: str) -> str:
+    """Route a question. ROUTER=learned uses the PyTorch model (falls back to the rules if it cannot load)."""
+    if get_settings().router == "learned":
+        try:
+            from app.ml.router_model import classify_learned
+            return classify_learned(question)
+        except Exception:  # missing weights or torch problem: never break answering
+            pass
+    return classify_rules(question)
+
+
+def classify_rules(question: str) -> str:
     if SMALLTALK.search(question) and not SKU.search(question):
         return "none"
     wants_docs = bool(DOC_WORDS.search(question))

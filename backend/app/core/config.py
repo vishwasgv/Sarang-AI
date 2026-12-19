@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     max_tool_calls: int = 4
     api_key: str = ""
     cors_origins: str = "http://localhost:3000"
+    router: str = "rules"  # "rules" (default, deterministic) or "learned" (PyTorch model in app/ml)
     llm_provider: str = "openai_compatible"  # or "anthropic"
     llm_base_url: str = "http://localhost:11434/v1"  # Ollama's OpenAI-compatible endpoint
     llm_api_key: str = ""

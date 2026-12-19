@@ -35,7 +35,7 @@ Modular monolith: `backend/app/{api,core,database,models,services/{ingestion,emb
 ## Stack
 Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16 + pgvector 0.8, sentence-transformers `all-MiniLM-L6-v2` (384 dims, max 256 word-pieces), Next.js 14 + TypeScript + Tailwind, pytest. Default LLM: Ollama `qwen2.5:3b` (free, local).
 
-**Deliberate deviation:** the spec suggested LangChain. The agent is a small custom loop instead, because it is easier to bound, test and reason about with small local models. See `ARCHITECTURE_DECISIONS.md`.
+**Frameworks:** the default agent is a small custom loop (easier to bound and test with small local models). A second implementation uses **LangChain 1.x `create_agent` (LangGraph)** with the same tools, selectable as `mode=langchain`, so the two can be compared on the same evaluation (below). See `ARCHITECTURE_DECISIONS.md`.
 
 ## Database schema
 `documents`(hash unique, status, error, access_tag, raw bytes) → `chunks`(document_id FK ON DELETE CASCADE, position, page, content, `embedding vector(384)`, HNSW cosine index m=16, ef_construction=64) · `suppliers`, `customers`, `products`(unit_cost NUMERIC(14,2)), `inventory`(opening/current qty), `purchases`, `sales` · `request_events`.
@@ -47,12 +47,12 @@ Business rules: inventory value = current qty × unit cost · expected qty = ope
 |---|---|---|
 | Python | Entire backend | Built |
 | RAG, embeddings, vector DB, semantic search over structured + unstructured data | `services/{ingestion,embeddings,retrieval,rag}`, pgvector HNSW; combined documents + database questions | Built, tested |
-| AI agents: planning, memory, tool use, execution loops | `services/agents`: route/plan, 3-turn memory, 7 typed tools, bounded loop (max 4), citation repair turn | Built, tested (single agent) |
+| AI agents: planning, memory, tool use, execution loops | `services/agents`: route/plan, 3-turn memory, 7 typed tools, bounded loop (max 4), citation repair turn | Built, tested (single agent, plus a LangChain 1.x / LangGraph agent) |
 | Multi-agent / agentic workflow coordinating retrieval, reasoning, action | Two modes. **Single** (default): one tool-using agent. **Multi** (UI checkbox / `mode=multi`): a rule-based planner, a Document-analyst LLM agent (search tool only), a Data-analyst LLM agent (database tools only), a tool-less Writer LLM agent, and a deterministic verifier. Each agent has its own prompt and tool set (`backend/app/services/agents/multi.py`, tested). | Yes, measured against single mode below |
 | Full-stack (APIs, data services, UI) | FastAPI + Postgres + Next.js (4 pages) | Built |
 | Governance, reliability, observability | API key, validated tools, honest failures (502/503), `request_events`, JSON logs, numeric verifier, citation validation, evaluation suite | Built; shared API key only (no per-user RBAC) |
 | Cloud (AWS preferred) | `deploy/aws/DEPLOYMENT.md` + `template.yaml` (CloudFormation, cfn-lint clean), Dockerfiles, compose, CI | **Designed and linted; never deployed** (free-hosting analysis: `deploy/FREE_HOSTING.md`) |
-| PyTorch / TensorFlow | Embedding inference runs on PyTorch via sentence-transformers; no model training was done | Inference only |
+| PyTorch / TensorFlow (training and serving) | Embedding inference on PyTorch, **plus a model I trained**: a PyTorch MLP router over MiniLM embeddings (`backend/app/ml`, `python -m app.ml.train_router`), served via `ROUTER=learned`. Trained on 288 synthetic template questions; evaluated on 34 hand-written unseen paraphrases + the 22 eval questions. Small scale, not a production model. | Built, measured |
 | React / Streamlit / FastAPI | Next.js (React) + FastAPI | Built |
 | Retail / finance / operations domain | Inventory, purchases, sales, valuation, reconciliation (synthetic data) | Built |
 
@@ -101,21 +101,33 @@ Report files are in `evaluation/reports/`; the Evaluation page renders the lates
 
 **Still failing:** case C02 (CAB-300 reorder) wandered into a valuation instead of concluding "reorder 95". Combined questions are the model's weak spot and the slowest. Citation checks prove a cited chunk exists and was retrieved; a lexical "weak match" flag catches some irrelevant citations but is a heuristic, not a proof of support.
 
-### Single vs multi-agent (same 22 cases, same model, one run each, so differences of one case are noise)
-| Metric | Single agent | Multi-agent |
-|---|---|---|
-| Tool selection correct | 100% | 100% |
-| Unnecessary tool-call rate | 4.5% | 4.5% |
-| Citation validity | 100% | 100% |
-| Cited when documents used | 92% | 92% |
-| Content check (heuristic) | 94% | **100%** (fixes C02) |
-| Answers with a number not in the evidence | 0% | 0% |
-| Mean latency | **15.9 s** | 29.9 s |
+### Single vs multi-agent vs LangChain (same 22 cases, same model, one run each, so differences of one case are noise)
+| Metric | Single (custom loop) | Multi-agent | LangChain agent |
+|---|---|---|---|
+| Tool selection correct | 100% | 100% | 95% (misses C02) |
+| Unnecessary tool-call rate | 4.5% | 4.5% | 0% |
+| Citation validity | 100% | 100% | 100% |
+| Cited when documents used | 92% | 92% | 92% |
+| Content check (heuristic) | 94% | **100%** | 94% |
+| Answers with a number not in the evidence | 0% | 0% | 0% |
+| Mean latency | 15.9 s | 29.9 s | **11.5 s** |
+
+The LangChain agent is the fastest but has no evidence-completeness nudge, so on C02 it searched the documents, never queried the database, and answered "cannot determine". That is the argument for the custom loop's extra control, measured rather than assumed.
 
 Multi-agent answers the combined reorder case that single mode missed, for roughly twice the latency and model calls. While developing it the evaluation exposed two prompt defects (the Writer copied my placeholder label and then my example label, producing invalid citations that the server-side validation correctly rejected); both were fixed and re-measured.
 
+### Learned router (PyTorch) vs rule router
+Trained once (seed 0) on 288 synthetic template questions, validated on 51 more (validation accuracy 100%, which only shows the templates are easy). The honest test is questions it never saw:
+
+| Held-out set | Learned MLP | Rule router |
+|---|---|---|
+| 34 hand-written paraphrases | **97%** | 82% |
+| 22 evaluation questions | 91% | **100%** (rules were tuned on these, so this favours them) |
+
+The learned router is opt-in (`ROUTER=learned`); the rules stay the default because they are deterministic and perfect on the evaluation questions. Caveats: tiny training set, synthetic templates, one seed, and the paraphrase set was written by me.
+
 ### Test suite
-76 pytest tests (74 offline + 2 live-model, including 3 multi-agent tests): chunking, parsing (including a hand-built 2-page PDF to verify real page numbers), embedding dimension, pgvector retrieval, citation integrity, typed tools and `Decimal` money, router/agent behaviour, numeric verifier, API validation and auth, SQL-injection and malformed-input cases, 8-way concurrent upload race, 64 parallel tool reads, and 2 **live-model** tests (combined reorder scenario; prompt injection inside a document). Everything else uses a scripted fake in place of the model, which checks plumbing, not model quality.
+85 pytest tests (including 3 live-model tests; multi-agent, LangChain and learned-router tests included): chunking, parsing (including a hand-built 2-page PDF to verify real page numbers), embedding dimension, pgvector retrieval, citation integrity, typed tools and `Decimal` money, router/agent behaviour, numeric verifier, API validation and auth, SQL-injection and malformed-input cases, 8-way concurrent upload race, 64 parallel tool reads, and 2 **live-model** tests (combined reorder scenario; prompt injection inside a document). Everything else uses a scripted fake in place of the model, which checks plumbing, not model quality.
 
 ### Manual end-to-end and UX testing (browser)
 Driven through the real UI against the real API, database and model: upload list, failed-document display, combined and data questions, loading state, observability and evaluation pages, keyboard focus, phone-width layout (3 pages), and API-down behaviour. Bugs this found and fixed are listed in `INTERVIEW_GUIDE.md`.

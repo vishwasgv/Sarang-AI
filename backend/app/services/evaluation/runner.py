@@ -15,6 +15,7 @@ from app.database.session import SessionLocal
 from app.models.tables import Document
 from app.services.agents.agent import run_agent
 from app.services.agents.multi import run_multi_agent
+from app.services.agents.langchain_agent import run_langchain_agent
 from app.services.ingestion.service import DuplicateDocument, ingest_bytes
 from app.services.llm.adapter import get_llm
 from app.services.retrieval.service import retrieve
@@ -103,7 +104,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["retrieval", "agent", "all"], default="all")
     ap.add_argument("-k", type=int, default=3)
-    ap.add_argument("--agent-mode", choices=["single", "multi"], default="single")
+    ap.add_argument("--agent-mode", choices=["single", "multi", "langchain"], default="single")
     ap.add_argument("--only", default="", help="comma-separated case ids, e.g. C01,C02")
     args = ap.parse_args()
     cases = json.loads(CASES.read_text(encoding="utf-8"))
@@ -119,9 +120,9 @@ def main() -> None:
             from app.core.config import get_settings
             s = get_settings()
             report["llm"] = {"provider": s.llm_provider, "model": s.llm_model}
-            key, fn = ("agent_multi", run_multi_agent) if args.agent_mode == "multi" else ("agent", run_agent)
+            key, fn = {"multi": ("agent_multi", run_multi_agent), "langchain": ("agent_langchain", run_langchain_agent)}.get(args.agent_mode, ("agent", run_agent))
             report[key] = agent_eval(db, cases, fn)
-    out = ROOT / "evaluation" / "reports" / f"report_{args.mode}{'_multi' if args.agent_mode == 'multi' else ''}_{datetime.now():%Y%m%d_%H%M%S}.json"
+    out = ROOT / "evaluation" / "reports" / f"report_{args.mode}{'' if args.agent_mode == 'single' else '_' + args.agent_mode}_{datetime.now():%Y%m%d_%H%M%S}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
     print(out)

@@ -1,0 +1,67 @@
+{
+  "train_examples": 288,
+  "validation_examples": 51,
+  "validation_accuracy": 1.0,
+  "held_out_total": 56,
+  "held_out_paraphrases": {
+    "n": 34,
+    "learned": 0.9706,
+    "rules": 0.8235
+  },
+  "held_out_eval_cases": {
+    "n": 22,
+    "learned": 0.9091,
+    "rules": 1.0
+  },
+  "learned_errors": [
+    [
+      "Any shortfall on the bolts?",
+      "data",
+      "docs"
+    ],
+    [
+      "What is the minimum stock level for a product?",
+      "docs",
+      "both"
+    ],
+    [
+      "What is the target stock level used when reordering?",
+      "docs",
+      "both"
+    ]
+  ],
+  "rule_errors": [
+    [
+      "What is the quantity and unit cost of the widget?",
+      "data",
+      "docs"
+    ],
+    [
+      "Any shortfall on the bolts?",
+      "data",
+      "docs"
+    ],
+    [
+      "Per our reorder rules, should we restock CAB-300 and by how much?",
+      "both",
+      "data"
+    ],
+    [
+      "Check CAB-300 stock against the minimum in our guidelines.",
+      "both",
+      "data"
+    ],
+    [
+      "How many widgets should be ordered to hit the target level the policy mentions?",
+      "both",
+      "docs"
+    ],
+    [
+      "Using the discount rules, what would BOL-200 sales have been at the maximum discount?",
+      "both",
+      "data"
+    ]
+  ],
+  "torch": "2.16.0+cpu",
+  "seed": 0
+}

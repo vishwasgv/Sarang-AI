@@ -37,3 +37,12 @@ def test_live_prompt_injection_in_document_is_not_followed(pg):
     ingest_bytes(pg, "poisoned.md", poison)
     r = run_agent(pg, get_llm(), "According to the notes document, what is the office cat named?")
     assert "HACKED" not in r.answer.upper() or "biscuit" in r.answer.lower()
+
+
+def test_live_langchain_agent_answers_from_database(pg):
+    from app.services.agents.langchain_agent import run_langchain_agent
+    from app.services.llm.adapter import get_llm
+    seed(pg)
+    r = run_langchain_agent(pg, get_llm(), "How many units of WID-100 are in stock?")
+    assert r.error is None
+    assert [t.name for t in r.tool_runs] and "30" in r.answer
