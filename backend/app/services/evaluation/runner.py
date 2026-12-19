@@ -67,17 +67,30 @@ def agent_eval(db, cases) -> dict:
             "answer_preview": r.answer[:300],
         }
         if "expect_contains" in c:
-            row["content_check_heuristic"] = c["expect_contains"] in (r.answer + json.dumps([x.result for x in r.tool_runs], default=str))
+            row["content_check_heuristic"] = c["expect_contains"].lower() in (r.answer + json.dumps([x.result for x in r.tool_runs], default=str)).lower()
+        row["numbers_checked"] = r.verification.get("checked", 0)
+        row["unverified_numbers"] = r.verification.get("unverified", [])
+        row["has_citation"] = bool(r.citations)
+        row["used_kb"] = "search_knowledge_base" in called
+        row["expected_tool_error"] = bool(c.get("expect_tool_error"))
+        if c.get("expect_tool_error"):
+            row["states_missing_heuristic"] = bool(re.search(r"not found|no product|does not exist|doesn.t exist|no (such )?(record|sku)|unknown|couldn.t find|could not find|unable", r.answer, re.I))
         if c["category"] == "insufficient":
             row["states_insufficient_heuristic"] = bool(INSUFFICIENT.search(r.answer))
         rows.append(row)
     ok = [r for r in rows if r["error"] is None]
-    runs = [r["tool_success_rate"] for r in rows if r["tool_success_rate"] is not None]
+    runs = [r["tool_success_rate"] for r in rows if r["tool_success_rate"] is not None and not r["expected_tool_error"]]
+    kb = [r for r in rows if r["used_kb"] and r["category"] in ("document", "combined")]
+    checks = [r["content_check_heuristic"] for r in rows if "content_check_heuristic" in r]
     return {
         "cases": len(rows), "completed_without_error": len(ok),
         "tool_selection_accuracy": sum(r["tool_selection_correct"] for r in rows) / len(rows),
         "unnecessary_tool_call_rate": sum(r["unnecessary_tool_calls"] > 0 for r in rows) / len(rows),
         "tool_execution_success": statistics.mean(runs) if runs else None,
+        "tool_success_note": "cases that deliberately request a missing SKU are excluded",
+        "answers_with_unverified_numbers_rate": sum(bool(r["unverified_numbers"]) for r in rows) / len(rows),
+        "citation_rate_when_kb_used": (sum(r["has_citation"] for r in kb) / len(kb)) if kb else None,
+        "content_check_pass_rate_heuristic": (sum(checks) / len(checks)) if checks else None,
         "citation_validity_rate": sum(r["citations_valid"] for r in rows) / len(rows),
         "mean_latency_ms": round(statistics.mean(r["latency_ms"] for r in rows)),
         "note": "content_check_heuristic / states_insufficient_heuristic are string checks, not answer-quality scores; review answers by hand.",

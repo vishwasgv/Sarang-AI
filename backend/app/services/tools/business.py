@@ -21,7 +21,7 @@ class ToolError(Exception):
 
 
 class SkuArgs(BaseModel):
-    sku: str = Field(min_length=1, max_length=30)
+    sku: str = Field(min_length=1, max_length=30, pattern=r"^[A-Za-z0-9._-]+$")
 
 
 class RangeArgs(SkuArgs):

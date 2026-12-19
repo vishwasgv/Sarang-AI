@@ -2,23 +2,29 @@ import logging
 import time
 import uuid
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from contextlib import contextmanager
+
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.database.session import get_db
+from app.database.session import SessionLocal, get_db
 from app.models.tables import Chunk, Document, RequestEvent
 from app.services.agents.agent import run_agent
 from app.services.ingestion.parsers import IngestionError
-from app.services.ingestion.service import DuplicateDocument, delete_document, ingest_bytes, reindex_document
+from app.services.ingestion.service import DuplicateDocument, delete_document, register_upload, run_indexing
 from app.services.llm.adapter import get_llm
 
+logging.basicConfig(level=logging.INFO, format='{"time":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","msg":"%(message)s"}')
 log = logging.getLogger("sarang_ai")
 settings = get_settings()
 app = FastAPI(title="Sarang AI", version="0.1.0")
+app.state.session_factory = SessionLocal
 app.add_middleware(
     CORSMiddleware, allow_origins=settings.cors_origins.split(","), allow_methods=["*"], allow_headers=["*"]
 )
@@ -56,11 +62,19 @@ def list_documents(db: Session = Depends(get_db)):
     return [_doc_out(db, d) for d in db.scalars(select(Document).order_by(Document.id.desc()))]
 
 
-@app.post("/documents", dependencies=[Depends(require_key)], status_code=201)
-async def upload(file: UploadFile = File(...), db: Session = Depends(get_db)):
+@app.exception_handler(OperationalError)
+async def db_down(_: Request, exc: OperationalError):
+    log.error("database unavailable: %s", type(exc).__name__)
+    return JSONResponse(status_code=503, content={"detail": "Database unavailable"})
+
+
+@app.post("/documents", dependencies=[Depends(require_key)], status_code=202)
+async def upload(request: Request, tasks: BackgroundTasks, file: UploadFile = File(...), db: Session = Depends(get_db)):
     data = await file.read(settings.max_upload_bytes + 1)
     try:
-        return _doc_out(db, ingest_bytes(db, file.filename or "upload", data))
+        doc = register_upload(db, file.filename or "upload", data)
+        tasks.add_task(run_indexing, request.app.state.session_factory, doc.id)
+        return _doc_out(db, doc)
     except DuplicateDocument as dup:
         raise HTTPException(409, f"Already uploaded as document {dup.document.id}")
     except IngestionError as exc:
@@ -68,10 +82,15 @@ async def upload(file: UploadFile = File(...), db: Session = Depends(get_db)):
 
 
 @app.post("/documents/{doc_id}/reindex", dependencies=[Depends(require_key)])
-def reindex(doc_id: int, db: Session = Depends(get_db)):
-    doc = reindex_document(db, doc_id)
+def reindex(doc_id: int, request: Request, tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    doc = db.get(Document, doc_id)
     if doc is None:
         raise HTTPException(404, "Document not found")
+    if doc.raw is None:
+        raise HTTPException(409, "Original file not stored; delete and re-upload")
+    doc.status, doc.error = "processing", None
+    db.commit()
+    tasks.add_task(run_indexing, request.app.state.session_factory, doc.id)
     return _doc_out(db, doc)
 
 
@@ -102,6 +121,7 @@ def ask(body: AskBody, db: Session = Depends(get_db), llm=Depends(get_llm)):
         "request_id": request_id, "route": result.route, "answer": result.answer,
         "citations": [c.__dict__ for c in result.citations], "invalid_citation_labels": result.invalid_labels,
         "retrieved_sources": [{"chunk_id": c.chunk_id, "document_name": c.document_name, "page": c.page, "excerpt": c.text, "similarity": c.similarity} for c in result.retrieved],
+        "plan": result.plan, "verification": result.verification,
         "tool_runs": [t.__dict__ for t in result.tool_runs], "total_ms": round(total),
     }
 

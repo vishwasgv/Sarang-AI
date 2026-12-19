@@ -40,6 +40,20 @@ Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16 + pgvector 0.8, sente
 
 Business rules: inventory value = current qty × unit cost · expected qty = opening + purchased − sold · discrepancy = recorded − expected.
 
+## Job-description coverage (Software Engineer – AI)
+| JD requirement | Where it is in this project | Status |
+|---|---|---|
+| Python | Entire backend | Built |
+| RAG, embeddings, vector DB, semantic search over structured + unstructured data | `services/{ingestion,embeddings,retrieval,rag}`, pgvector HNSW; combined documents + database questions | Built, tested |
+| AI agents: planning, memory, tool use, execution loops | `services/agents`: route/plan, 3-turn memory, 7 typed tools, bounded loop (max 4), citation repair turn | Built, tested (single agent) |
+| Multi-agent / agentic workflow coordinating retrieval, reasoning, action | Staged pipeline: router/planner → retrieval worker → data worker → LLM writer → deterministic verifier. **Not** several independent LLM agents. | Partially (honest scope) |
+| Full-stack (APIs, data services, UI) | FastAPI + Postgres + Next.js (4 pages) | Built |
+| Governance, reliability, observability | API key, validated tools, honest failures (502/503), `request_events`, JSON logs, numeric verifier, citation validation, evaluation suite | Built; shared API key only (no per-user RBAC) |
+| Cloud (AWS preferred) | `deploy/aws/DEPLOYMENT.md` (design only), Dockerfiles, compose, CI | **Designed, not deployed** |
+| PyTorch / TensorFlow | Embedding inference runs on PyTorch via sentence-transformers; no model training was done | Inference only |
+| React / Streamlit / FastAPI | Next.js (React) + FastAPI | Built |
+| Retail / finance / operations domain | Inventory, purchases, sales, valuation, reconciliation (synthetic data) | Built |
+
 ## Setup (this is how it was actually run)
 Prerequisites: Python 3.13, Node 22, PostgreSQL with pgvector, Ollama.
 ```powershell

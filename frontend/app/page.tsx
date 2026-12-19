@@ -49,6 +49,12 @@ function AnswerCard({ a }: { a: Answer }) {
   return (
     <div className="space-y-3 rounded-lg border bg-white p-4">
       <p className="whitespace-pre-wrap text-sm">{a.answer || "No answer was produced."}</p>
+      {a.plan.length > 0 && <p className="text-xs text-slate-500">Plan: {a.plan.join(" → ")}</p>}
+      {a.verification.checked > 0 && (
+        <p className={`text-xs ${a.verification.all_verified ? "text-emerald-700" : "text-amber-700"}`}>
+          {a.verification.all_verified ? `✓ All ${a.verification.checked} numbers trace to the evidence` : `⚠ Numbers not found in the evidence: ${a.verification.unverified.join(", ")}`}
+        </p>
+      )}
       <p className="text-xs text-slate-400">route: {a.route} · {a.total_ms} ms · request {a.request_id.slice(0, 8)}</p>
       {a.invalid_citation_labels.length > 0 && <p className="text-xs text-red-600">Rejected unverifiable citation labels: {a.invalid_citation_labels.join(", ")}</p>}
       {a.citations.length > 0 && (

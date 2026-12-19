@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -13,6 +15,12 @@ from tests.fakes import ScriptedLLM
 def client(pg, monkeypatch):
     monkeypatch.setattr(settings, "api_key", "k")
     app.dependency_overrides[get_db] = lambda: pg
+
+    @contextmanager
+    def same_session():
+        yield pg
+
+    app.state.session_factory = same_session
     yield TestClient(app, headers={"x-api-key": "k"})
     app.dependency_overrides.clear()
 
@@ -27,11 +35,13 @@ def test_auth_required(client):
 
 def test_upload_list_reindex_delete(client):
     r = _upload(client)
-    assert r.status_code == 201 and r.json()["status"] == "indexed" and r.json()["chunks"] >= 1
+    assert r.status_code == 202 and r.json()["status"] == "processing"
     doc_id = r.json()["id"]
+    listed = client.get("/documents").json()[0]
+    assert listed["id"] == doc_id and listed["status"] == "indexed" and listed["chunks"] >= 1
     assert _upload(client).status_code == 409
-    assert client.get("/documents").json()[0]["id"] == doc_id
-    assert client.post(f"/documents/{doc_id}/reindex").json()["status"] == "indexed"
+    assert client.post(f"/documents/{doc_id}/reindex").json()["status"] == "processing"
+    assert client.get("/documents").json()[0]["status"] == "indexed"
     assert client.delete(f"/documents/{doc_id}").status_code == 200
     assert client.get("/documents").json() == []
 
@@ -74,3 +84,13 @@ def test_latest_evaluation_reads_report(client):
     assert r.status_code in (200, 404)
     if r.status_code == 200:
         assert "retrieval" in r.json() or "agent" in r.json()
+
+
+def test_database_outage_returns_503(client):
+    from sqlalchemy.exc import OperationalError
+
+    def broken():
+        raise OperationalError("select 1", {}, Exception("down"))
+
+    app.dependency_overrides[get_db] = broken
+    assert client.get("/documents").status_code == 503

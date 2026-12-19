@@ -10,6 +10,7 @@ from tests.fakes import ScriptedLLM
 def test_routing():
     assert classify("What does the policy say about supplier payment?") == "docs"
     assert classify("How many units of WID-100 are in stock?") == "data"
+    assert classify("What is the minimum stock level for a product?") == "docs"
     assert classify("Based on the inventory policy, is WID-100 below minimum stock?") == "both"
 
 

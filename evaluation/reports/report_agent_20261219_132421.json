@@ -1,0 +1,449 @@
+{
+  "generated_at": "2026-12-19T07:47:28.068344+00:00",
+  "total_cases": 22,
+  "llm": {
+    "provider": "openai_compatible",
+    "model": "qwen2.5:3b"
+  },
+  "agent": {
+    "cases": 22,
+    "completed_without_error": 22,
+    "tool_selection_accuracy": 0.8636363636363636,
+    "unnecessary_tool_call_rate": 0.18181818181818182,
+    "tool_execution_success": 0.8571428571428571,
+    "citation_validity_rate": 1.0,
+    "mean_latency_ms": 18801,
+    "note": "content_check_heuristic / states_insufficient_heuristic are string checks, not answer-quality scores; review answers by hand.",
+    "results": [
+      {
+        "id": "D01",
+        "category": "document",
+        "route": "data",
+        "tools_called": [
+          "get_sales_history"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": false,
+        "unnecessary_tool_calls": 1,
+        "tool_success_rate": 0.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 15333,
+        "answer_preview": "There is no product with the SKU 'TSHirts'. Please check the SKU and try again."
+      },
+      {
+        "id": "D02",
+        "category": "document",
+        "route": "data",
+        "tools_called": [
+          "identify_inventory_discrepancy"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": false,
+        "unnecessary_tool_calls": 1,
+        "tool_success_rate": 0.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 10325,
+        "answer_preview": "There is no product with the SKU 'T12345'. Please provide the correct SKU to determine the target stock level used when reordering."
+      },
+      {
+        "id": "D03",
+        "category": "document",
+        "route": "both",
+        "tools_called": [
+          "search_knowledge_base"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 25000,
+        "answer_preview": "According to the policy document [C1], inventory is valued at the current quantity multiplied by the unit cost recorded for the product. This valuation does not use the selling price."
+      },
+      {
+        "id": "D04",
+        "category": "document",
+        "route": "both",
+        "tools_called": [
+          "search_knowledge_base"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 10742,
+        "answer_preview": "According to the policy found in [C1], stock differences must be investigated within five business days."
+      },
+      {
+        "id": "D05",
+        "category": "document",
+        "route": "docs",
+        "tools_called": [
+          "search_knowledge_base"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 19527,
+        "answer_preview": "Based on the information found in the [C4] supplier_terms.md, payment is due 30 days after delivery. According to the document, delivery is within 7 days of a confirmed purchase order. Therefore, payment should be made 30 days after the delivery date, which is 23 days after the purchase order date. "
+      },
+      {
+        "id": "D06",
+        "category": "document",
+        "route": "docs",
+        "tools_called": [
+          "search_knowledge_base"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 13363,
+        "answer_preview": "According to [C4] (supplier_terms.md), damaged goods must be reported within 48 hours of delivery."
+      },
+      {
+        "id": "D07",
+        "category": "document",
+        "route": "docs",
+        "tools_called": [
+          "search_knowledge_base"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 12236,
+        "answer_preview": "According to the returns policy document [C2], customers have 14 days to return products for a full refund."
+      },
+      {
+        "id": "D08",
+        "category": "document",
+        "route": "docs",
+        "tools_called": [
+          "search_knowledge_base"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 11075,
+        "answer_preview": "According to the returns policy document [C2], opened electronics, including cables, can only be exchanged, not refunded."
+      },
+      {
+        "id": "D09",
+        "category": "document",
+        "route": "both",
+        "tools_called": [
+          "search_knowledge_base"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 14952,
+        "answer_preview": "According to the [C3] sales guidelines document, discounts above 10 percent require written manager approval. There is no mention of specific approval for discounts below 10 percent. The document does not provide information about discounts to new customers or bulk orders."
+      },
+      {
+        "id": "D10",
+        "category": "document",
+        "route": "both",
+        "tools_called": [
+          "search_knowledge_base"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 14099,
+        "answer_preview": "Based on the information from the sales guidelines document [C3], bulk orders of more than 100 units qualify for a 5% volume discount. No other volume discounts are mentioned in the document. Therefore, the volume discount applicable to bulk orders is 5%."
+      },
+      {
+        "id": "S01",
+        "category": "data",
+        "route": "data",
+        "tools_called": [
+          "get_product_inventory"
+        ],
+        "expected_tools": [
+          "get_product_inventory"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 10174,
+        "answer_preview": "The current stock for the product SKU WID-100 is 30 units.",
+        "content_check_heuristic": true
+      },
+      {
+        "id": "S02",
+        "category": "data",
+        "route": "data",
+        "tools_called": [
+          "calculate_inventory_value"
+        ],
+        "expected_tools": [
+          "calculate_inventory_value"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 11528,
+        "answer_preview": "The inventory value of WID-100 is 375.00. This value is calculated by multiplying the current quantity of 30 with the unit cost of 12.50.",
+        "content_check_heuristic": true
+      },
+      {
+        "id": "S03",
+        "category": "data",
+        "route": "data",
+        "tools_called": [
+          "calculate_sales_total"
+        ],
+        "expected_tools": [
+          "calculate_sales_total"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 10753,
+        "answer_preview": "The total sales amount for the product SKU WID-100 is $2400.00.",
+        "content_check_heuristic": true
+      },
+      {
+        "id": "S04",
+        "category": "data",
+        "route": "data",
+        "tools_called": [
+          "get_purchase_history"
+        ],
+        "expected_tools": [
+          "get_purchase_history"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 12322,
+        "answer_preview": "The purchase history for the SKU BOL-200 shows that 150 units were purchased on January 8, 2026 at a unit cost of $3.20. The total cost for this purchase was $480.00.",
+        "content_check_heuristic": true
+      },
+      {
+        "id": "S05",
+        "category": "data",
+        "route": "data",
+        "tools_called": [
+          "get_sales_history"
+        ],
+        "expected_tools": [
+          "get_sales_history"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 12367,
+        "answer_preview": "The sales history for the product SKU CAB-300 shows one record as of the latest date. On February 14, 2026, 75 units of CAB-300 were sold at a unit price of $9.99.",
+        "content_check_heuristic": true
+      },
+      {
+        "id": "S06",
+        "category": "data",
+        "route": "data",
+        "tools_called": [
+          "identify_inventory_discrepancy"
+        ],
+        "expected_tools": [
+          "identify_inventory_discrepancy"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 13191,
+        "answer_preview": "There is an inventory discrepancy for the product SKU PAD-400. The expected quantity (opening + purchases - sales) is 410, but the recorded quantity is 380, indicating a shortage of 30 units. The value discrepancy is $33.00.",
+        "content_check_heuristic": true
+      },
+      {
+        "id": "S07",
+        "category": "data",
+        "route": "data",
+        "tools_called": [
+          "get_product_inventory"
+        ],
+        "expected_tools": [
+          "get_product_inventory"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 0.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 10617,
+        "answer_preview": "There is no product with the SKU 'ZZZ-999' in the system. Please check the SKU and try again."
+      },
+      {
+        "id": "C01",
+        "category": "combined",
+        "route": "both",
+        "tools_called": [
+          "search_knowledge_base",
+          "identify_inventory_discrepancy"
+        ],
+        "expected_tools": [
+          "search_knowledge_base",
+          "get_product_inventory"
+        ],
+        "tool_selection_correct": false,
+        "unnecessary_tool_calls": 1,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 64023,
+        "answer_preview": "According to the inventory policy document [C1], the minimum stock level is 40 units. For WID-100, the current stock level is 30 units, which is below the minimum stock level. To determine how many units must be reordered, we need to calculate the target stock level, which is 120 units. The reorder ",
+        "content_check_heuristic": true
+      },
+      {
+        "id": "C02",
+        "category": "combined",
+        "route": "both",
+        "tools_called": [
+          "search_knowledge_base",
+          "get_product_inventory",
+          "identify_inventory_discrepancy"
+        ],
+        "expected_tools": [
+          "search_knowledge_base",
+          "get_product_inventory"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 1,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 96134,
+        "answer_preview": "Based on the policy document [C1] (inventory_policy.md), for product CAB-300, the current quantity on hand is 25 units. The target stock level is 120 units. To determine if reordering is needed, we calculate the reorder quantity as the target stock level minus the current quantity on hand, which is ",
+        "content_check_heuristic": true
+      },
+      {
+        "id": "I01",
+        "category": "insufficient",
+        "route": "docs",
+        "tools_called": [
+          "search_knowledge_base"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 9128,
+        "answer_preview": "There is no relevant information about Diwali in the company's holiday leave policy documents.",
+        "states_insufficient_heuristic": true
+      },
+      {
+        "id": "I02",
+        "category": "insufficient",
+        "route": "docs",
+        "tools_called": [
+          "search_knowledge_base"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 9472,
+        "answer_preview": "It seems there are no relevant documents found regarding the CEO's salary. Please check if the details are correctly provided in the documents.",
+        "states_insufficient_heuristic": true
+      },
+      {
+        "id": "N01",
+        "category": "no_tool",
+        "route": "none",
+        "tools_called": [],
+        "expected_tools": [],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": null,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 7265,
+        "answer_preview": "Hello! I can help with gathering information and answering questions to the best of my ability. Please let me know how I can assist you. Whether it's finding specific details from a document or querying a database, just give me the instructions or provide the necessary tools and context."
+      }
+    ]
+  }
+}

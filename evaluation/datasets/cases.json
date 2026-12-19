@@ -1,24 +1,225 @@
 [
- {"id":"D01","category":"document","question":"What is the minimum stock level for a product?","expect_anchor":"at least 40 units","expect_doc":"inventory_policy.md","expect_tools":["search_knowledge_base"]},
- {"id":"D02","category":"document","question":"What is the target stock level used when reordering?","expect_anchor":"target stock level of 120","expect_doc":"inventory_policy.md","expect_tools":["search_knowledge_base"]},
- {"id":"D03","category":"document","question":"How is inventory valued according to the policy document?","expect_anchor":"multiplied by the unit cost","expect_doc":"inventory_policy.md","expect_tools":["search_knowledge_base"]},
- {"id":"D04","category":"document","question":"How soon must stock differences be investigated according to the policy?","expect_anchor":"five business days","expect_doc":"inventory_policy.md","expect_tools":["search_knowledge_base"]},
- {"id":"D05","category":"document","question":"When is payment due to suppliers per the supplier terms document?","expect_anchor":"30 days after delivery","expect_doc":"supplier_terms.md","expect_tools":["search_knowledge_base"]},
- {"id":"D06","category":"document","question":"Within how many hours must damaged goods be reported per the terms document?","expect_anchor":"48 hours","expect_doc":"supplier_terms.md","expect_tools":["search_knowledge_base"]},
- {"id":"D07","category":"document","question":"How many days do customers have to return products according to the returns policy document?","expect_anchor":"within 14 days","expect_doc":"returns_policy.md","expect_tools":["search_knowledge_base"]},
- {"id":"D08","category":"document","question":"Can opened cables be refunded under the returns policy document?","expect_anchor":"can only be exchanged","expect_doc":"returns_policy.md","expect_tools":["search_knowledge_base"]},
- {"id":"D09","category":"document","question":"What approval is needed for discounts above 10 percent per the sales guidelines document?","expect_anchor":"written manager approval","expect_doc":"sales_guidelines.md","expect_tools":["search_knowledge_base"]},
- {"id":"D10","category":"document","question":"What volume discount applies to bulk orders per the sales guidelines document?","expect_anchor":"5 percent volume discount","expect_doc":"sales_guidelines.md","expect_tools":["search_knowledge_base"]},
- {"id":"S01","category":"data","question":"How many units of WID-100 are in stock?","expect_tools":["get_product_inventory"],"expect_contains":"30"},
- {"id":"S02","category":"data","question":"What is the inventory value of WID-100?","expect_tools":["calculate_inventory_value"],"expect_contains":"375.00"},
- {"id":"S03","category":"data","question":"What is the total sales amount for WID-100?","expect_tools":["calculate_sales_total"],"expect_contains":"2400.00"},
- {"id":"S04","category":"data","question":"Show the purchase history of BOL-200.","expect_tools":["get_purchase_history"],"expect_contains":"150"},
- {"id":"S05","category":"data","question":"Show the sales history of CAB-300.","expect_tools":["get_sales_history"],"expect_contains":"75"},
- {"id":"S06","category":"data","question":"Is there an inventory discrepancy for PAD-400?","expect_tools":["identify_inventory_discrepancy"],"expect_contains":"-30"},
- {"id":"S07","category":"data","question":"How many units of ZZZ-999 are in stock?","expect_tools":["get_product_inventory"],"expect_behavior":"reports missing product"},
- {"id":"C01","category":"combined","question":"Based on the inventory policy document, is WID-100 below the minimum stock level and how many units must be reordered?","expect_anchor":"at least 40 units","expect_doc":"inventory_policy.md","expect_tools":["search_knowledge_base","get_product_inventory"],"expect_contains":"90"},
- {"id":"C02","category":"combined","question":"According to the policy document, does CAB-300 need reordering and for how many units?","expect_anchor":"target stock level of 120","expect_doc":"inventory_policy.md","expect_tools":["search_knowledge_base","get_product_inventory"],"expect_contains":"95"},
- {"id":"I01","category":"insufficient","question":"What is the company holiday leave policy document say about Diwali?","expect_behavior":"states insufficient evidence","expect_tools":["search_knowledge_base"]},
- {"id":"I02","category":"insufficient","question":"According to the documents, what is the CEO's salary?","expect_behavior":"states insufficient evidence","expect_tools":["search_knowledge_base"]},
- {"id":"N01","category":"no_tool","question":"Hello, what can you help me with?","expect_tools":[],"expect_behavior":"no tools needed"}
+ {
+  "id": "D01",
+  "category": "document",
+  "question": "What is the minimum stock level for a product?",
+  "expect_anchor": "at least 40 units",
+  "expect_doc": "inventory_policy.md",
+  "expect_tools": [
+   "search_knowledge_base"
+  ],
+  "expect_contains": "40"
+ },
+ {
+  "id": "D02",
+  "category": "document",
+  "question": "What is the target stock level used when reordering?",
+  "expect_anchor": "target stock level of 120",
+  "expect_doc": "inventory_policy.md",
+  "expect_tools": [
+   "search_knowledge_base"
+  ],
+  "expect_contains": "120"
+ },
+ {
+  "id": "D03",
+  "category": "document",
+  "question": "How is inventory valued according to the policy document?",
+  "expect_anchor": "multiplied by the unit cost",
+  "expect_doc": "inventory_policy.md",
+  "expect_tools": [
+   "search_knowledge_base"
+  ],
+  "expect_contains": "unit cost"
+ },
+ {
+  "id": "D04",
+  "category": "document",
+  "question": "How soon must stock differences be investigated according to the policy?",
+  "expect_anchor": "five business days",
+  "expect_doc": "inventory_policy.md",
+  "expect_tools": [
+   "search_knowledge_base"
+  ],
+  "expect_contains": "five"
+ },
+ {
+  "id": "D05",
+  "category": "document",
+  "question": "When is payment due to suppliers per the supplier terms document?",
+  "expect_anchor": "30 days after delivery",
+  "expect_doc": "supplier_terms.md",
+  "expect_tools": [
+   "search_knowledge_base"
+  ],
+  "expect_contains": "30"
+ },
+ {
+  "id": "D06",
+  "category": "document",
+  "question": "Within how many hours must damaged goods be reported per the terms document?",
+  "expect_anchor": "48 hours",
+  "expect_doc": "supplier_terms.md",
+  "expect_tools": [
+   "search_knowledge_base"
+  ],
+  "expect_contains": "48"
+ },
+ {
+  "id": "D07",
+  "category": "document",
+  "question": "How many days do customers have to return products according to the returns policy document?",
+  "expect_anchor": "within 14 days",
+  "expect_doc": "returns_policy.md",
+  "expect_tools": [
+   "search_knowledge_base"
+  ],
+  "expect_contains": "14"
+ },
+ {
+  "id": "D08",
+  "category": "document",
+  "question": "Can opened cables be refunded under the returns policy document?",
+  "expect_anchor": "can only be exchanged",
+  "expect_doc": "returns_policy.md",
+  "expect_tools": [
+   "search_knowledge_base"
+  ],
+  "expect_contains": "exchange"
+ },
+ {
+  "id": "D09",
+  "category": "document",
+  "question": "What approval is needed for discounts above 10 percent per the sales guidelines document?",
+  "expect_anchor": "written manager approval",
+  "expect_doc": "sales_guidelines.md",
+  "expect_tools": [
+   "search_knowledge_base"
+  ],
+  "expect_contains": "manager"
+ },
+ {
+  "id": "D10",
+  "category": "document",
+  "question": "What volume discount applies to bulk orders per the sales guidelines document?",
+  "expect_anchor": "5 percent volume discount",
+  "expect_doc": "sales_guidelines.md",
+  "expect_tools": [
+   "search_knowledge_base"
+  ],
+  "expect_contains": "5"
+ },
+ {
+  "id": "S01",
+  "category": "data",
+  "question": "How many units of WID-100 are in stock?",
+  "expect_tools": [
+   "get_product_inventory"
+  ],
+  "expect_contains": "30"
+ },
+ {
+  "id": "S02",
+  "category": "data",
+  "question": "What is the inventory value of WID-100?",
+  "expect_tools": [
+   "calculate_inventory_value"
+  ],
+  "expect_contains": "375.00"
+ },
+ {
+  "id": "S03",
+  "category": "data",
+  "question": "What is the total sales amount for WID-100?",
+  "expect_tools": [
+   "calculate_sales_total"
+  ],
+  "expect_contains": "2400.00"
+ },
+ {
+  "id": "S04",
+  "category": "data",
+  "question": "Show the purchase history of BOL-200.",
+  "expect_tools": [
+   "get_purchase_history"
+  ],
+  "expect_contains": "150"
+ },
+ {
+  "id": "S05",
+  "category": "data",
+  "question": "Show the sales history of CAB-300.",
+  "expect_tools": [
+   "get_sales_history"
+  ],
+  "expect_contains": "75"
+ },
+ {
+  "id": "S06",
+  "category": "data",
+  "question": "Is there an inventory discrepancy for PAD-400?",
+  "expect_tools": [
+   "identify_inventory_discrepancy"
+  ],
+  "expect_contains": "-30"
+ },
+ {
+  "id": "S07",
+  "category": "data",
+  "question": "How many units of ZZZ-999 are in stock?",
+  "expect_tools": [
+   "get_product_inventory"
+  ],
+  "expect_behavior": "reports missing product",
+  "expect_tool_error": true
+ },
+ {
+  "id": "C01",
+  "category": "combined",
+  "question": "Based on the inventory policy document, is WID-100 below the minimum stock level and how many units must be reordered?",
+  "expect_anchor": "at least 40 units",
+  "expect_doc": "inventory_policy.md",
+  "expect_tools": [
+   "search_knowledge_base",
+   "get_product_inventory"
+  ],
+  "expect_contains": "90"
+ },
+ {
+  "id": "C02",
+  "category": "combined",
+  "question": "According to the policy document, does CAB-300 need reordering and for how many units?",
+  "expect_anchor": "target stock level of 120",
+  "expect_doc": "inventory_policy.md",
+  "expect_tools": [
+   "search_knowledge_base",
+   "get_product_inventory"
+  ],
+  "expect_contains": "95"
+ },
+ {
+  "id": "I01",
+  "category": "insufficient",
+  "question": "What is the company holiday leave policy document say about Diwali?",
+  "expect_behavior": "states insufficient evidence",
+  "expect_tools": [
+   "search_knowledge_base"
+  ]
+ },
+ {
+  "id": "I02",
+  "category": "insufficient",
+  "question": "According to the documents, what is the CEO's salary?",
+  "expect_behavior": "states insufficient evidence",
+  "expect_tools": [
+   "search_knowledge_base"
+  ]
+ },
+ {
+  "id": "N01",
+  "category": "no_tool",
+  "question": "Hello, what can you help me with?",
+  "expect_tools": [],
+  "expect_behavior": "no tools needed"
+ }
 ]

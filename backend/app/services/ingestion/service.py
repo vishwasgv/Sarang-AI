@@ -1,4 +1,5 @@
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -14,7 +15,8 @@ class DuplicateDocument(Exception):
         self.document = document
 
 
-def ingest_bytes(db: Session, filename: str, data: bytes, access_tag: str = "general") -> Document:
+def register_upload(db: Session, filename: str, data: bytes, access_tag: str = "general") -> Document:
+    """Validate, dedupe and create the document row (status 'processing'). Indexing happens separately."""
     settings = get_settings()
     if len(data) > settings.max_upload_bytes:
         raise IngestionError(f"File exceeds {settings.max_upload_bytes} bytes")
@@ -25,9 +27,26 @@ def ingest_bytes(db: Session, filename: str, data: bytes, access_tag: str = "gen
         raise DuplicateDocument(existing)
     doc = Document(name=filename, content_hash=digest, file_type=ftype, status="processing", access_tag=access_tag, raw=data)
     db.add(doc)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # another request inserted the same hash between our check and commit
+        db.rollback()
+        raise DuplicateDocument(db.scalar(select(Document).where(Document.content_hash == digest)))
+    return doc
+
+
+def ingest_bytes(db: Session, filename: str, data: bytes, access_tag: str = "general") -> Document:
+    doc = register_upload(db, filename, data, access_tag)
     _index(db, doc, data)
     return doc
+
+
+def run_indexing(session_factory, document_id: int) -> None:
+    """Background job: index a registered document using its own session."""
+    with session_factory() as db:
+        doc = db.get(Document, document_id)
+        if doc is not None and doc.raw is not None:
+            _index(db, doc, bytes(doc.raw))
 
 
 def _index(db: Session, doc: Document, data: bytes) -> None:
