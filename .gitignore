@@ -5,3 +5,8 @@ __pycache__/
 node_modules/
 .next/
 *.pyc
+.env.local
+.env.*
+!.env.example
+!.env.local.example
+*.log
