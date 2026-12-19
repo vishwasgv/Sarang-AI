@@ -1,0 +1,30 @@
+# NOTE: written for the documented setup; not executed on the development machine (Docker was unavailable there).
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: sarang
+      POSTGRES_PASSWORD: sarang
+      POSTGRES_DB: sarang_ai
+    ports: ["5433:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sarang -d sarang_ai"]
+      interval: 5s
+      retries: 10
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://sarang:sarang@db:5432/sarang_ai
+      # Reach Ollama running on the host machine:
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+  frontend:
+    build: ./frontend
+    ports: ["3000:3000"]
+    depends_on: [backend]
+volumes:
+  pgdata:

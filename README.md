@@ -1,0 +1,77 @@
+# Sarang AI — Enterprise Knowledge & Operations Agent
+
+A RAG + tool-calling agent that answers business questions from **documents** (policies, terms) and **structured records** (inventory, purchases, sales), and shows exactly which evidence each answer used.
+
+> All business data and documents in this repo are **synthetic demonstration data**.
+> Sarang AI is a standalone portfolio project. It is not part of the Sarang product.
+
+## What it does
+- Upload PDF / Markdown / TXT → extract → chunk → embed (384-dim) → store in PostgreSQL + pgvector.
+- Ask a question. A rule-based router decides whether it needs **documents**, **database tools**, **both**, or **neither**.
+- A bounded agent (max 4 tool calls) calls typed tools, then writes an answer.
+- Citations are `[C<chunk id>]` labels that the **server validates** against the chunks actually retrieved. Unknown labels are rejected and reported.
+- Every request is logged (timings, tool names, success). Evaluation is reproducible from a JSON dataset.
+
+## Architecture
+```
+Browser (Next.js) ──► FastAPI ──► Router (rules)
+                                   ├─ docs ──► Retrieval (pgvector cosine) ─┐
+                                   ├─ data ──► Typed tools (SQLAlchemy)     ├─► Agent loop ─► LLM adapter ─► answer
+                                   └─ none ─────────────────────────────────┘        │
+                                                                   Citation validation ◄┘ ──► response + request_events
+```
+Modular monolith: `backend/app/{api,core,database,models,services/{ingestion,embeddings,retrieval,rag,agents,tools,llm,evaluation}}`.
+
+| Piece | Role |
+|---|---|
+| Router | Chooses which evidence is needed. Plain rules, no LLM. |
+| Retrieval | Embeds the query, cosine search over indexed chunks, optional document/access-tag filters. |
+| Tools | `get_product_inventory`, `get_purchase_history`, `get_sales_history`, `calculate_inventory_value`, `calculate_sales_total`, `identify_inventory_discrepancy`. Typed args, parameterized queries, `Decimal` money. **No SQL is exposed to the model.** |
+| Agent | Bounded loop: offer tools → run validated calls → answer. |
+| LLM adapter | OpenAI-compatible (default: local Ollama) or Anthropic. Business logic never imports a provider. |
+
+## Stack
+Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16 + pgvector 0.8, sentence-transformers `all-MiniLM-L6-v2` (384 dims, max 256 word-pieces), Next.js 14 + TypeScript + Tailwind, pytest. Default LLM: Ollama `qwen2.5:3b` (free, local).
+
+**Deliberate deviation:** the spec suggested LangChain. The agent is a small custom loop instead, because it is easier to bound, test and reason about with small local models. See `ARCHITECTURE_DECISIONS.md`.
+
+## Database schema
+`documents`(hash unique, status, error, access_tag, raw bytes) → `chunks`(document_id FK ON DELETE CASCADE, position, page, content, `embedding vector(384)`, HNSW cosine index m=16, ef_construction=64) · `suppliers`, `customers`, `products`(unit_cost NUMERIC(14,2)), `inventory`(opening/current qty), `purchases`, `sales` · `request_events`.
+
+Business rules: inventory value = current qty × unit cost · expected qty = opening + purchased − sold · discrepancy = recorded − expected.
+
+## Setup (this is how it was actually run)
+Prerequisites: Python 3.13, Node 22, PostgreSQL with pgvector, Ollama.
+```powershell
+python -m venv .venv ; .\.venv\Scripts\pip install -r backend\requirements.txt
+copy .env.example .env                       # set API_KEY, DATABASE_URL, LLM_*
+cd backend ; ..\.venv\Scripts\python -m alembic upgrade head
+..\.venv\Scripts\python -m app.database.seed                      # demo data
+ollama pull qwen2.5:3b
+..\.venv\Scripts\python -m uvicorn app.api.main:app --port 8000
+cd ..\frontend ; copy .env.local.example .env.local ; npm install ; npm run dev
+```
+Docker: `docker compose up --build` (files provided, **not executed on the dev machine** because Docker was unavailable there).
+Use Claude instead of Ollama: `LLM_PROVIDER=anthropic`, `LLM_MODEL=<claude model id>`, `ANTHROPIC_API_KEY=...` (adapter unit-tested only; **not run live**).
+
+## API
+`GET /health` · `GET/POST /documents` · `POST /documents/{id}/reindex` · `DELETE /documents/{id}` · `POST /ask` · `GET /observability/events` · `GET /evaluation/latest`. All except `/health` need the `x-api-key` header.
+
+## Security
+Env-based secrets · API key on endpoints · upload type + size limits · hash-based dedupe · parameterized access only · Pydantic-validated tool args · retrieved text treated as untrusted in the prompt · tool-call cap · honest errors (502 when the LLM is down, never a fabricated answer). **Limits:** the API key is shared, not per-user auth; `access_tag` filtering exists in retrieval but is not wired to users.
+
+## Testing and evaluation
+```powershell
+cd backend ; ..\.venv\Scripts\python -m pytest -q                       # needs Postgres+pgvector on TEST_DATABASE_URL
+..\.venv\Scripts\python -m app.services.evaluation.runner --mode all   # needs Ollama for agent metrics
+```
+Unit tests use a scripted fake in place of the model, so they verify plumbing, **not model quality**. Live-model behaviour is covered only by the evaluation run.
+
+<!-- RESULTS -->
+
+## Known limitations
+- Tiny corpus (5 short documents): retrieval scores are easy to saturate and do not predict large-corpus behaviour.
+- A 3B CPU model is slow (tens of seconds per answer) and is a weak tool caller; the server compensates with routing, a citation repair turn and validation, not by trusting the model.
+- Chunking is word-window based, not token-exact. Scanned PDFs (no text layer) are rejected; no OCR.
+- Ingestion is synchronous. No per-user auth/RBAC. Single agent, no multi-agent orchestration. No cloud deployment was built.
+- Answer *quality* is only spot-checked by heuristics; it needs human review.

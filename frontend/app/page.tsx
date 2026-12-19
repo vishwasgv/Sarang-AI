@@ -62,6 +62,17 @@ function AnswerCard({ a }: { a: Answer }) {
           ))}
         </section>
       )}
+      {a.citations.length === 0 && a.retrieved_sources.length > 0 && (
+        <section>
+          <h3 className="mb-1 text-xs font-semibold uppercase text-slate-600">Retrieved context (the model did not cite these)</h3>
+          {a.retrieved_sources.map((c) => (
+            <details key={c.chunk_id} className="rounded border bg-slate-50 p-2 text-sm">
+              <summary className="cursor-pointer">{c.document_name} · chunk {c.chunk_id} · similarity {c.similarity.toFixed(2)}</summary>
+              <p className="mt-2 whitespace-pre-wrap text-slate-700">{c.excerpt}</p>
+            </details>
+          ))}
+        </section>
+      )}
       {a.tool_runs.length > 0 && (
         <section>
           <h3 className="mb-1 text-xs font-semibold uppercase text-emerald-700">Database / tool evidence</h3>
