@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.services.agents.agent import (BUSINESS_TOOLS, MEMORY_TURNS, SYSTEM, AgentResult, _execute, _hint_skus,
-                                       _plan, classify, finalize)
+                                       _missing_evidence, _plan, classify, finalize)
 from app.services.llm.adapter import LLM
 
 
@@ -61,10 +61,18 @@ def run_langchain_agent(db: Session, llm: LLM, question: str, history: list[tupl
     for past_q, past_a in (history or [])[-MEMORY_TURNS:]:
         messages += [HumanMessage(past_q[:1000]), AIMessage(past_a[:1500])]
     messages.append(HumanMessage(question + note))
+    config = {"recursion_limit": 2 * s.max_tool_calls + 4}
+    nudged: set[str] = set()
     try:
-        out = agent.invoke({"messages": messages}, config={"recursion_limit": 2 * s.max_tool_calls + 4})
-        final = out["messages"][-1]
-        result.answer = (final.content if isinstance(final.content, str) else str(final.content)).strip()
+        while True:
+            out = agent.invoke({"messages": messages}, config=config)
+            final = out["messages"][-1]
+            result.answer = (final.content if isinstance(final.content, str) else str(final.content)).strip()
+            missing = _missing_evidence(route, result, skus, nudged)  # same bounded completeness check as the custom loop
+            if not missing or len(result.tool_runs) >= s.max_tool_calls:
+                break
+            nudged.add(missing[0])
+            messages = [*out["messages"], HumanMessage(missing[1])]
     except GraphRecursionError:
         result.error = "Agent stopped at the step limit without a final answer"
         return result

@@ -104,27 +104,27 @@ Report files are in `evaluation/reports/`; the Evaluation page renders the lates
 ### Single vs multi-agent vs LangChain (same 22 cases, same model, one run each, so differences of one case are noise)
 | Metric | Single (custom loop) | Multi-agent | LangChain agent |
 |---|---|---|---|
-| Tool selection correct | 100% | 100% | 95% (misses C02) |
+| Tool selection correct | 100% | 100% | 100% |
 | Unnecessary tool-call rate | 4.5% | 4.5% | 0% |
 | Citation validity | 100% | 100% | 100% |
 | Cited when documents used | 92% | 92% | 92% |
 | Content check (heuristic) | 94% | **100%** | 94% |
 | Answers with a number not in the evidence | 0% | 0% | 0% |
-| Mean latency | 15.9 s | 29.9 s | **11.5 s** |
+| Mean latency | 15.9 s | 29.9 s | **11.0 s** |
 
-The LangChain agent is the fastest but has no evidence-completeness nudge, so on C02 it searched the documents, never queried the database, and answered "cannot determine". That is the argument for the custom loop's extra control, measured rather than assumed.
+The LangChain agent is the fastest. A first run (without my evidence-completeness check) searched the documents on C02, never queried the database and answered "cannot determine" (tool selection 95%). After adding the same bounded check it queries the database, but the 3B model still stops before finishing the reorder arithmetic, so C02 still fails the content check. Only the multi-agent mode answers C02.
 
 Multi-agent answers the combined reorder case that single mode missed, for roughly twice the latency and model calls. While developing it the evaluation exposed two prompt defects (the Writer copied my placeholder label and then my example label, producing invalid citations that the server-side validation correctly rejected); both were fixed and re-measured.
 
 ### Learned router (PyTorch) vs rule router
 Trained once (seed 0) on 288 synthetic template questions, validated on 51 more (validation accuracy 100%, which only shows the templates are easy). The honest test is questions it never saw:
 
-| Held-out set | Learned MLP | Rule router |
+| Held-out set | Learned MLP (5 seeds, mean ± std, range) | Rule router |
 |---|---|---|
-| 34 hand-written paraphrases | **97%** | 82% |
-| 22 evaluation questions | 91% | **100%** (rules were tuned on these, so this favours them) |
+| 34 hand-written paraphrases | **94.1% ± 1.9** (91.2–97.1%) | 82.4% |
+| 22 evaluation questions | 88.2% ± 4.6 (81.8–95.5%) | **100%** (rules were tuned on these, so this favours them) |
 
-The learned router is opt-in (`ROUTER=learned`); the rules stay the default because they are deterministic and perfect on the evaluation questions. Caveats: tiny training set, synthetic templates, one seed, and the paraphrase set was written by me.
+Each seed retrains from scratch (`python -m app.ml.train_router --seeds`). The shipped weights are seed 0, which happens to be the best paraphrase score (97.1%); quote the mean, not that number. The learned router is opt-in (`ROUTER=learned`); the rules stay the default because they are deterministic and perfect on the evaluation questions. Caveats: tiny training set, synthetic templates, one seed, and the paraphrase set was written by me.
 
 ### Test suite
 85 pytest tests (including 3 live-model tests; multi-agent, LangChain and learned-router tests included): chunking, parsing (including a hand-built 2-page PDF to verify real page numbers), embedding dimension, pgvector retrieval, citation integrity, typed tools and `Decimal` money, router/agent behaviour, numeric verifier, API validation and auth, SQL-injection and malformed-input cases, 8-way concurrent upload race, 64 parallel tool reads, and 2 **live-model** tests (combined reorder scenario; prompt injection inside a document). Everything else uses a scripted fake in place of the model, which checks plumbing, not model quality.

@@ -1,0 +1,23 @@
+{
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "paraphrases_learned": {
+    "mean": 0.9412,
+    "std": 0.0186,
+    "min": 0.9118,
+    "max": 0.9706
+  },
+  "paraphrases_rules": 0.8235,
+  "eval_cases_learned": {
+    "mean": 0.8818,
+    "std": 0.0463,
+    "min": 0.8182,
+    "max": 0.9545
+  },
+  "eval_cases_rules": 1.0
+}

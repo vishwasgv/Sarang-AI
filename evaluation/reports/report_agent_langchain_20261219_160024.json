@@ -1,0 +1,129 @@
+{
+  "generated_at": "2026-12-19T10:28:05.330085+00:00",
+  "total_cases": 4,
+  "llm": {
+    "provider": "openai_compatible",
+    "model": "qwen2.5:3b"
+  },
+  "agent_langchain": {
+    "cases": 4,
+    "completed_without_error": 4,
+    "tool_selection_accuracy": 1.0,
+    "unnecessary_tool_call_rate": 0.25,
+    "tool_execution_success": 1.0,
+    "tool_success_note": "cases that deliberately request a missing SKU are excluded",
+    "answers_with_unverified_numbers_rate": 0.0,
+    "citation_rate_when_kb_used": 0.6666666666666666,
+    "content_check_pass_rate_heuristic": 0.75,
+    "citation_validity_rate": 1.0,
+    "mean_latency_ms": 34760,
+    "note": "content_check_heuristic / states_insufficient_heuristic are string checks, not answer-quality scores; review answers by hand.",
+    "results": [
+      {
+        "id": "D01",
+        "category": "document",
+        "route": "docs",
+        "tools_called": [
+          "search_knowledge_base"
+        ],
+        "expected_tools": [
+          "search_knowledge_base"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 40655,
+        "answer_preview": "From the search in [C1], we found that the minimum stock level for a product is 40 units. If the current stock level is below 40 units, it is considered below the minimum stock level and must be reordered. The reorder quantity is calculated as the target stock level minus the current quantity on han",
+        "content_check_heuristic": true,
+        "numbers_checked": 2,
+        "unverified_numbers": [],
+        "has_citation": true,
+        "used_kb": true,
+        "expected_tool_error": false
+      },
+      {
+        "id": "S01",
+        "category": "data",
+        "route": "data",
+        "tools_called": [
+          "get_product_inventory"
+        ],
+        "expected_tools": [
+          "get_product_inventory"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 9539,
+        "answer_preview": "There are 30 units of WID-100 in stock. The opening quantity was 100 units, and the unit cost is $12.50.",
+        "content_check_heuristic": true,
+        "numbers_checked": 3,
+        "unverified_numbers": [],
+        "has_citation": false,
+        "used_kb": false,
+        "expected_tool_error": false
+      },
+      {
+        "id": "C01",
+        "category": "combined",
+        "route": "both",
+        "tools_called": [
+          "search_knowledge_base",
+          "get_product_inventory",
+          "calculate_inventory_value"
+        ],
+        "expected_tools": [
+          "search_knowledge_base",
+          "get_product_inventory"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 1,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 67302,
+        "answer_preview": "Based on the inventory policy document [C1], the reorder quantity for WID-100 is calculated as follows: Reorder quantity = Target stock level - Current quantity on hand. The target stock level is 120 units, and the current quantity on hand is 30 units. Therefore, the reorder quantity is:\n120 - 30 = ",
+        "content_check_heuristic": true,
+        "numbers_checked": 4,
+        "unverified_numbers": [],
+        "has_citation": true,
+        "used_kb": true,
+        "expected_tool_error": false
+      },
+      {
+        "id": "C02",
+        "category": "combined",
+        "route": "both",
+        "tools_called": [
+          "search_knowledge_base",
+          "get_product_inventory"
+        ],
+        "expected_tools": [
+          "search_knowledge_base",
+          "get_product_inventory"
+        ],
+        "tool_selection_correct": true,
+        "unnecessary_tool_calls": 0,
+        "tool_success_rate": 1.0,
+        "citations_valid": true,
+        "invalid_labels": [],
+        "error": null,
+        "latency_ms": 21543,
+        "answer_preview": "The current stock quantity for CAB-300 is 25 units. To determine if reordering is needed, we need to compare this with the opening quantity and subtract any purchases and add any sales. However, we do not have purchase or sales history data. Therefore, we cannot determine if CAB-300 needs reordering",
+        "content_check_heuristic": false,
+        "numbers_checked": 2,
+        "unverified_numbers": [],
+        "has_citation": false,
+        "used_kb": true,
+        "expected_tool_error": false
+      }
+    ]
+  }
+}

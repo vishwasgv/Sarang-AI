@@ -36,9 +36,9 @@ a{color:var(--b7)}footer{margin:44px 0 30px;color:#475569;font-size:14px}
 <tr><td>Cited when documents used</td><td>92%</td><td>92%</td><td>92%</td></tr>
 <tr><td>Content check (string heuristic)</td><td>94%</td><td>100%</td><td>94%</td></tr>
 <tr><td>Answers with a number not in the evidence</td><td>0%</td><td>0%</td><td>0%</td></tr>
-<tr><td>Mean latency</td><td>15.9 s</td><td>29.9 s</td><td>11.5 s</td></tr></table>
+<tr><td>Mean latency</td><td>15.9 s</td><td>29.9 s</td><td>11.0 s</td></tr></table>
 <h2>A model I trained (PyTorch)</h2>
-<p>A small MLP on sentence embeddings that decides whether a question needs documents, database records, both or neither. On 34 unseen paraphrases it scores 97% against 82% for the rule router; on the 22 evaluation questions it scores 91% against 100% (the rules were tuned on those). Tiny synthetic training set, one seed: a demonstration of the train-and-serve loop, not a production model.</p>
+<p>A small MLP on sentence embeddings that decides whether a question needs documents, database records, both or neither. On 34 unseen paraphrases it scores 94% (mean of 5 seeds, range 91-97%) against 82% for the rule router; on the 22 evaluation questions it scores 88% against 100% (the rules were tuned on those). Tiny synthetic training set: a demonstration of the train-and-serve loop, not a production model.</p>
 <p>Retrieval Recall@3 and MRR are both 1.0, but the corpus is only four short documents, so that is an easy test. Each mode was run once; a one-case difference is within noise.</p>
 
 <h2>What is verified, and what is not</h2>
