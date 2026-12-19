@@ -51,7 +51,7 @@ Business rules: inventory value = current qty × unit cost · expected qty = ope
 | Multi-agent / agentic workflow coordinating retrieval, reasoning, action | Two modes. **Single** (default): one tool-using agent. **Multi** (UI checkbox / `mode=multi`): a rule-based planner, a Document-analyst LLM agent (search tool only), a Data-analyst LLM agent (database tools only), a tool-less Writer LLM agent, and a deterministic verifier. Each agent has its own prompt and tool set (`backend/app/services/agents/multi.py`, tested). | Yes, measured against single mode below |
 | Full-stack (APIs, data services, UI) | FastAPI + Postgres + Next.js (4 pages) | Built |
 | Governance, reliability, observability | API key, validated tools, honest failures (502/503), `request_events`, JSON logs, numeric verifier, citation validation, evaluation suite | Built; shared API key only (no per-user RBAC) |
-| Cloud (AWS preferred) | `deploy/aws/DEPLOYMENT.md` + `template.yaml` (CloudFormation, cfn-lint clean), Dockerfiles, compose, CI | **Designed and linted; never deployed** |
+| Cloud (AWS preferred) | `deploy/aws/DEPLOYMENT.md` + `template.yaml` (CloudFormation, cfn-lint clean), Dockerfiles, compose, CI | **Designed and linted; never deployed** (free-hosting analysis: `deploy/FREE_HOSTING.md`) |
 | PyTorch / TensorFlow | Embedding inference runs on PyTorch via sentence-transformers; no model training was done | Inference only |
 | React / Streamlit / FastAPI | Next.js (React) + FastAPI | Built |
 | Retail / finance / operations domain | Inventory, purchases, sales, valuation, reconciliation (synthetic data) | Built |
