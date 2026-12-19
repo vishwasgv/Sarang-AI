@@ -1,23 +1,22 @@
 import "./globals.css";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import NavLinks from "./NavLinks";
 
-export const metadata = { title: "Sarang AI", description: "Enterprise knowledge & operations agent" };
-
-const links = [["/", "Assistant"], ["/knowledge", "Knowledge Base"], ["/evaluation", "Evaluation"], ["/observability", "Observability"]];
+export const metadata = { title: "Sarang AI — Knowledge & Operations Agent", description: "Evidence-backed answers from documents and business records" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900">
-        <nav className="flex flex-wrap items-center gap-6 border-b bg-white px-6 py-3">
-          <span className="font-semibold">Sarang AI</span>
-          {links.map(([href, label]) => (
-            <Link key={href} href={href} className="text-sm text-slate-600 hover:text-slate-900">{label}</Link>
-          ))}
-          <span className="ml-auto text-xs text-slate-400">Demonstration data only</span>
-        </nav>
-        <main className="mx-auto max-w-5xl p-6">{children}</main>
+      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:rounded focus:bg-white focus:p-2">Skip to content</a>
+        <header className="border-b bg-white">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-6 py-3">
+            <span className="text-base font-semibold tracking-tight">Sarang <span className="text-blue-700">AI</span></span>
+            <NavLinks />
+            <span className="ml-auto rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Demonstration data</span>
+          </div>
+        </header>
+        <main id="main" className="mx-auto max-w-5xl px-6 py-8">{children}</main>
       </body>
     </html>
   );

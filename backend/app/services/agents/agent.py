@@ -123,17 +123,29 @@ def run_agent(db: Session, llm: LLM, question: str, history: list[tuple[str, str
         messages += [{"role": "user", "content": past_q[:1000]}, {"role": "assistant", "content": past_a[:1500]}]
     messages.append({"role": "user", "content": question + note})
     tools = _tool_specs(route)
+    nudged: set[str] = set()
+    seen: dict[str, ToolRun] = {}
 
     try:
         for step in range(settings.max_tool_calls + 1):
             offer = tools if len(result.tool_runs) < settings.max_tool_calls else None
             reply = llm.chat(SYSTEM, messages, offer)
             if not reply.tool_calls:
+                missing = _missing_evidence(route, result, skus, nudged)
+                if missing and offer:
+                    nudged.add(missing[0])  # one nudge per evidence type: bounded, never a loop
+                    messages += [{"role": "assistant", "content": reply.text or "(no answer yet)"}, {"role": "user", "content": missing[1]}]
+                    continue
                 result.answer = reply.text.strip()
                 break
             messages.append({"role": "assistant", "content": reply.text, "tool_calls": reply.tool_calls})
             for call in reply.tool_calls[: settings.max_tool_calls - len(result.tool_runs)]:
+                key = f"{call.name}:{sorted(call.arguments.items())}"
+                if key in seen:  # identical repeat call: reuse, do not re-run or count against the cap
+                    messages.append({"role": "tool", "tool_call_id": call.id, "content": f"Duplicate call; same result as before: {seen[key].result}"})
+                    continue
                 run = _execute(db, call.name, call.arguments, result)
+                seen[key] = run
                 result.tool_runs.append(run)
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": str(run.result)})
             if len(result.tool_runs) >= settings.max_tool_calls:
@@ -160,6 +172,15 @@ def run_agent(db: Session, llm: LLM, question: str, history: list[tuple[str, str
         result.answer, [str(x.result) for x in result.tool_runs] + [c.text for c in result.retrieved] + [question]
     )
     return result
+
+
+def _missing_evidence(route: str, result: "AgentResult", skus: list[str], nudged: set[str]) -> tuple[str, str] | None:
+    ran = {r.name for r in result.tool_runs}  # attempted, even if it returned an error (e.g. unknown SKU)
+    if route in ("both", "docs") and "search_knowledge_base" not in ran and "kb" not in nudged:
+        return "kb", "You have not searched the knowledge base yet. Call search_knowledge_base before answering."
+    if route in ("both", "data") and skus and not (ran & set(BUSINESS_TOOLS)) and "data" not in nudged:
+        return "data", f"You have not checked the database. Call the appropriate database tool for {', '.join(skus)} before answering; do not assume stock levels."
+    return None
 
 
 def _plan(route: str) -> list[str]:

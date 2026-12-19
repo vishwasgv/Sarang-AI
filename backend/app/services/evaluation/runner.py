@@ -21,7 +21,7 @@ from app.services.retrieval.service import retrieve
 ROOT = Path(__file__).resolve().parents[4]
 CASES = ROOT / "evaluation" / "datasets" / "cases.json"
 SAMPLES = ROOT / "documents" / "sample"
-INSUFFICIENT = re.compile(r"insufficient|no relevant|not enough|do(es)? not contain|cannot|can't|no evidence|not found", re.I)
+INSUFFICIENT = re.compile(r"insufficient|no information|no relevant|not enough|do(es)? not contain|cannot|can't|no evidence|not found", re.I)
 
 
 def prepare(db) -> None:
