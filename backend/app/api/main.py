@@ -95,6 +95,7 @@ def ask(body: AskBody, db: Session = Depends(get_db), llm=Depends(get_llm)):
     return {
         "request_id": request_id, "route": result.route, "answer": result.answer,
         "citations": [c.__dict__ for c in result.citations], "invalid_citation_labels": result.invalid_labels,
+        "retrieved_sources": [{"chunk_id": c.chunk_id, "document_name": c.document_name, "page": c.page, "excerpt": c.text, "similarity": c.similarity} for c in result.retrieved],
         "tool_runs": [t.__dict__ for t in result.tool_runs], "total_ms": round(total),
     }
 
@@ -106,3 +107,24 @@ def events(limit: int = 50, db: Session = Depends(get_db)):
              "retrieved_chunks": r.retrieved_chunks, "tools": r.tools, "tool_ms": float(r.tool_ms),
              "llm_ms": float(r.llm_ms), "total_ms": float(r.total_ms), "success": r.success, "error": r.error}
             for r in rows]
+
+
+@app.get("/evaluation/latest", dependencies=[Depends(require_key)])
+def latest_evaluation():
+    import json
+    from pathlib import Path
+
+    reports = sorted((Path(__file__).resolve().parents[3] / "evaluation" / "reports").glob("report_*.json"))
+    if not reports:
+        raise HTTPException(404, "No evaluation report yet. Run: python -m app.services.evaluation.runner")
+    merged: dict = {}
+    for kind in ("retrieval", "agent"):  # newest report that contains each section
+        for path in reversed(reports):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if kind in data:
+                merged[kind] = data[kind]
+                merged.setdefault("generated_at", {})[kind] = data["generated_at"]
+                if "llm" in data and kind == "agent":
+                    merged["llm"] = data["llm"]
+                break
+    return merged

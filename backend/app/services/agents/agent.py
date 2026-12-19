@@ -134,6 +134,16 @@ def run_agent(db: Session, llm: LLM, question: str) -> AgentResult:
         return result
 
     result.citations, result.invalid_labels = validate_citations(result.answer, result.retrieved)
+    if result.retrieved and result.answer and not result.citations:
+        labels = ", ".join(f"[C{c.chunk_id}]" for c in result.retrieved)
+        try:  # one bounded repair turn: ask for citations, then re-validate against real chunks
+            fix = llm.chat(SYSTEM, [*messages, {"role": "assistant", "content": result.answer},
+                                    {"role": "user", "content": f"Rewrite your answer, keeping the numbers, and cite the document excerpts you relied on using only these labels: {labels}."}])
+            cited, invalid = validate_citations(fix.text, result.retrieved)
+            if cited:
+                result.answer, result.citations, result.invalid_labels = fix.text.strip(), cited, invalid
+        except LLMUnavailable:
+            pass
     return result
 
 

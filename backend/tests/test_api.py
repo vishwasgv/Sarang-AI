@@ -67,3 +67,10 @@ def test_llm_outage_is_reported_honestly(client, pg):
     r = client.post("/ask", json={"question": "stock of WID-100?"})
     assert r.status_code == 502
     assert client.get("/observability/events").json()[0]["success"] is False
+
+
+def test_latest_evaluation_reads_report(client):
+    r = client.get("/evaluation/latest")
+    assert r.status_code in (200, 404)
+    if r.status_code == 200:
+        assert "retrieval" in r.json() or "agent" in r.json()

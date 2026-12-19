@@ -69,3 +69,16 @@ def test_smalltalk_gets_no_tools(pg):
     llm = ScriptedLLM(LLMReply("I can answer questions about your documents and stock."))
     r = run_agent(pg, llm, "Hello, what can you help me with?")
     assert r.tool_runs == [] and llm.calls[0]["tools"] == []
+
+
+def test_uncited_answer_gets_one_repair_turn(pg):
+    seed(pg)
+    ingest_bytes(pg, "inventory_policy.md", (SAMPLES / "inventory_policy.md").read_bytes())
+    cid = retrieve(pg, "minimum stock level", top_k=1)[0].chunk_id
+    llm = ScriptedLLM(
+        LLMReply("", [ToolCall("1", "search_knowledge_base", {"query": "minimum stock level"})]),
+        LLMReply("Minimum is 40 units."),
+        LLMReply(f"Minimum is 40 units [C{cid}]."),
+    )
+    r = run_agent(pg, llm, "According to the policy document, what is the minimum stock level?")
+    assert r.citations and r.citations[0].chunk_id == cid and len(llm.calls) == 3

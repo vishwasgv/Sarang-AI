@@ -41,7 +41,7 @@ class OpenAICompatibleLLM:
     def chat(self, system, messages, tools=None) -> LLMReply:
         body = {
             "model": self.model,
-            "messages": [{"role": "system", "content": system}, *messages],
+            "messages": [{"role": "system", "content": system}, *_to_openai(messages)],
             "temperature": 0,
         }
         if tools:
@@ -63,6 +63,18 @@ class OpenAICompatibleLLM:
                     args = {"_invalid_json": args}
             calls.append(ToolCall(c.get("id", c["function"]["name"]), c["function"]["name"], args))
         return LLMReply(msg.get("content") or "", calls)
+
+
+def _to_openai(messages: list[dict]) -> list[dict]:
+    out = []
+    for m in messages:
+        if m["role"] == "assistant" and m.get("tool_calls"):
+            out.append({"role": "assistant", "content": m.get("content") or "", "tool_calls": [
+                {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": json.dumps(c.arguments)}}
+                for c in m["tool_calls"]]})
+        else:
+            out.append({k: v for k, v in m.items() if k != "tool_calls"})
+    return out
 
 
 class AnthropicLLM:
