@@ -1,5 +1,7 @@
 # Sarang AI — Enterprise Knowledge & Operations Agent
 
+**Static showcase (screenshots + measured results): https://vishwasgv.github.io/Sarang-AI/**
+
 A RAG + tool-calling agent that answers business questions from **documents** (policies, terms) and **structured records** (inventory, purchases, sales), and shows exactly which evidence each answer used.
 
 > All business data and documents in this repo are **synthetic demonstration data**.
