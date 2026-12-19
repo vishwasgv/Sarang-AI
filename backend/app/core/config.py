@@ -1,0 +1,27 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql+psycopg://sarang:sarang@localhost:5432/sarang_ai"
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_dim: int = 384
+    # Words, not word-pieces. MiniLM truncates at 256 word-pieces, so 150 words stays safely under it.
+    chunk_max_tokens: int = 150
+    chunk_overlap_tokens: int = 30
+    retrieval_top_k: int = 5
+    max_upload_bytes: int = 10 * 1024 * 1024
+    max_tool_calls: int = 4
+    api_key: str = ""
+    cors_origins: str = "http://localhost:3000"
+    llm_base_url: str = "https://api.openai.com/v1"
+    llm_api_key: str = ""
+    llm_model: str = "gpt-4o-mini"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
