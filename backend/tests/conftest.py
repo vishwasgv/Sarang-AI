@@ -29,6 +29,6 @@ def pg(pg_engine):
     with Session(pg_engine) as session:
         yield session
         session.rollback()
-        for table in ("chunks", "documents"):
+        for table in ("chunks", "documents", "sales", "purchases", "inventory", "products", "customers", "suppliers"):
             session.execute(text(f"DELETE FROM {table}"))
         session.commit()

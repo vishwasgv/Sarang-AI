@@ -17,9 +17,11 @@ class Settings(BaseSettings):
     max_tool_calls: int = 4
     api_key: str = ""
     cors_origins: str = "http://localhost:3000"
-    llm_base_url: str = "https://api.openai.com/v1"
+    llm_provider: str = "openai_compatible"  # or "anthropic"
+    llm_base_url: str = "http://localhost:11434/v1"  # Ollama's OpenAI-compatible endpoint
     llm_api_key: str = ""
-    llm_model: str = "gpt-4o-mini"
+    llm_model: str = "qwen2.5:3b"
+    anthropic_api_key: str = ""
 
 
 @lru_cache
