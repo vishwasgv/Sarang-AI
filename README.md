@@ -46,10 +46,10 @@ Business rules: inventory value = current qty × unit cost · expected qty = ope
 | Python | Entire backend | Built |
 | RAG, embeddings, vector DB, semantic search over structured + unstructured data | `services/{ingestion,embeddings,retrieval,rag}`, pgvector HNSW; combined documents + database questions | Built, tested |
 | AI agents: planning, memory, tool use, execution loops | `services/agents`: route/plan, 3-turn memory, 7 typed tools, bounded loop (max 4), citation repair turn | Built, tested (single agent) |
-| Multi-agent / agentic workflow coordinating retrieval, reasoning, action | Staged pipeline: router/planner → retrieval worker → data worker → LLM writer → deterministic verifier. **Not** several independent LLM agents. | Partially (honest scope) |
+| Multi-agent / agentic workflow coordinating retrieval, reasoning, action | Two modes. **Single** (default): one tool-using agent. **Multi** (UI checkbox / `mode=multi`): a rule-based planner, a Document-analyst LLM agent (search tool only), a Data-analyst LLM agent (database tools only), a tool-less Writer LLM agent, and a deterministic verifier. Each agent has its own prompt and tool set (`backend/app/services/agents/multi.py`, tested). | Yes, measured against single mode below |
 | Full-stack (APIs, data services, UI) | FastAPI + Postgres + Next.js (4 pages) | Built |
 | Governance, reliability, observability | API key, validated tools, honest failures (502/503), `request_events`, JSON logs, numeric verifier, citation validation, evaluation suite | Built; shared API key only (no per-user RBAC) |
-| Cloud (AWS preferred) | `deploy/aws/DEPLOYMENT.md` (design only), Dockerfiles, compose, CI | **Designed, not deployed** |
+| Cloud (AWS preferred) | `deploy/aws/DEPLOYMENT.md` + `template.yaml` (CloudFormation, cfn-lint clean), Dockerfiles, compose, CI | **Designed and linted; never deployed** |
 | PyTorch / TensorFlow | Embedding inference runs on PyTorch via sentence-transformers; no model training was done | Inference only |
 | React / Streamlit / FastAPI | Next.js (React) + FastAPI | Built |
 | Retail / finance / operations domain | Inventory, purchases, sales, valuation, reconciliation (synthetic data) | Built |
@@ -66,7 +66,7 @@ ollama pull qwen2.5:3b
 ..\.venv\Scripts\python -m uvicorn app.api.main:app --port 8000
 cd ..\frontend ; copy .env.local.example .env.local ; npm install ; npm run dev
 ```
-Docker: `docker compose up --build` (files provided, **not executed on the dev machine** because Docker was unavailable there).
+Docker: `docker compose up --build` (built, started and smoke-tested on every push by the `docker` job in GitHub Actions; not run on the dev laptop).
 Use Claude instead of Ollama: `LLM_PROVIDER=anthropic`, `LLM_MODEL=<claude model id>`, `ANTHROPIC_API_KEY=...` (adapter unit-tested only; **not run live**).
 
 ## API
@@ -99,8 +99,21 @@ Report files are in `evaluation/reports/`; the Evaluation page renders the lates
 
 **Still failing:** case C02 (CAB-300 reorder) wandered into a valuation instead of concluding "reorder 95". Combined questions are the model's weak spot and the slowest. Citation checks prove a cited chunk exists and was retrieved; a lexical "weak match" flag catches some irrelevant citations but is a heuristic, not a proof of support.
 
+### Single vs multi-agent (same 22 cases, same model, one run each, so differences of one case are noise)
+| Metric | Single agent | Multi-agent |
+|---|---|---|
+| Tool selection correct | 100% | 100% |
+| Unnecessary tool-call rate | 4.5% | 4.5% |
+| Citation validity | 100% | 100% |
+| Cited when documents used | 92% | 92% |
+| Content check (heuristic) | 94% | **100%** (fixes C02) |
+| Answers with a number not in the evidence | 0% | 0% |
+| Mean latency | **15.9 s** | 29.9 s |
+
+Multi-agent answers the combined reorder case that single mode missed, for roughly twice the latency and model calls. While developing it the evaluation exposed two prompt defects (the Writer copied my placeholder label and then my example label, producing invalid citations that the server-side validation correctly rejected); both were fixed and re-measured.
+
 ### Test suite
-73 pytest tests pass: chunking, parsing (including a hand-built 2-page PDF to verify real page numbers), embedding dimension, pgvector retrieval, citation integrity, typed tools and `Decimal` money, router/agent behaviour, numeric verifier, API validation and auth, SQL-injection and malformed-input cases, 8-way concurrent upload race, 64 parallel tool reads, and 2 **live-model** tests (combined reorder scenario; prompt injection inside a document). Everything else uses a scripted fake in place of the model, which checks plumbing, not model quality.
+76 pytest tests (74 offline + 2 live-model, including 3 multi-agent tests): chunking, parsing (including a hand-built 2-page PDF to verify real page numbers), embedding dimension, pgvector retrieval, citation integrity, typed tools and `Decimal` money, router/agent behaviour, numeric verifier, API validation and auth, SQL-injection and malformed-input cases, 8-way concurrent upload race, 64 parallel tool reads, and 2 **live-model** tests (combined reorder scenario; prompt injection inside a document). Everything else uses a scripted fake in place of the model, which checks plumbing, not model quality.
 
 ### Manual end-to-end and UX testing (browser)
 Driven through the real UI against the real API, database and model: upload list, failed-document display, combined and data questions, loading state, observability and evaluation pages, keyboard focus, phone-width layout (3 pages), and API-down behaviour. Bugs this found and fixed are listed in `INTERVIEW_GUIDE.md`.
@@ -111,5 +124,5 @@ Driven through the real UI against the real API, database and model: upload list
 - Tiny corpus (4 short documents): retrieval scores are easy to saturate and do not predict large-corpus behaviour.
 - A 3B CPU model is slow (tens of seconds per answer) and is a weak tool caller; the server compensates with routing, a citation repair turn and validation, not by trusting the model.
 - Chunking is word-window based, not token-exact. Scanned PDFs (no text layer) are rejected; no OCR.
-- Ingestion is synchronous. No per-user auth/RBAC. Single agent, no multi-agent orchestration. No cloud deployment was built.
+- Single shared API key, no per-user auth/RBAC. Multi-agent coordination is a fixed pipeline chosen by rules, not agents negotiating. Nothing is deployed to AWS; `deploy/aws/template.yaml` passes cfn-lint but was never created in an account.
 - Answer *quality* is only spot-checked by heuristics; it needs human review.

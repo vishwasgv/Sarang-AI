@@ -43,4 +43,4 @@ See `ARCHITECTURE_DECISIONS.md`. The two I would lead with: (1) numbers come fro
 - A placeholder `.env.local` was committed by mistake (no real secret) and removed.
 
 ## Honest scope notes
-Multi-agent is a staged pipeline (router/planner → retrieval → data → LLM writer → deterministic verifier), not several independent LLM agents. AWS is a design document only. PyTorch is used for embedding inference, not training. Docker and CI files are written but were not executed locally.
+Multi-agent mode is a fixed pipeline chosen by a rule-based planner (three LLM agents with separate prompts and tool sets plus a deterministic verifier), not agents negotiating. AWS: a CloudFormation template that passes cfn-lint but has never been created in an account. PyTorch is used for embedding inference, not training. Docker compose and the template lint run in GitHub Actions (all four CI jobs green); Docker was not run on the development laptop.
