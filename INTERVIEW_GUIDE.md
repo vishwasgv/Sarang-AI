@@ -16,7 +16,7 @@ See `ARCHITECTURE_DECISIONS.md`. The two I would lead with: (1) numbers come fro
 
 **How do you handle prompt injection in documents?** The system prompt marks excerpts as untrusted and says to ignore instructions inside them; the model has no write tools and no SQL, so the blast radius is limited to a wrong answer. This is mitigation, not a guarantee, and I did not build an adversarial injection test suite.
 
-**What do your retrieval numbers mean?** Recall@K and MRR on a 12-case set over a 5-document corpus. They show the pipeline works end to end; they do not show performance at scale. Read the real numbers from `evaluation/reports/`.
+**What do your retrieval numbers mean?** Recall@K and MRR on a 12-case set over a 4-document corpus. They show the pipeline works end to end; they do not show performance at scale. Read the real numbers from `evaluation/reports/`.
 
 **Why did you drop LangChain?** Control and testability with small local models. I can name the trade-off: I give up LangChain's ecosystem (memory, callbacks, integrations) and own the loop.
 
@@ -29,4 +29,18 @@ See `ARCHITECTURE_DECISIONS.md`. The two I would lead with: (1) numbers come fro
 **What did you not verify?** Docker compose and the GitHub Actions workflow were written but not executed on my machine; the Anthropic adapter is unit-tested for message translation but was not run against Claude (no API credit).
 
 ## Demo script
-1. Knowledge Base: show 5 indexed documents. 2. Ask "Based on the inventory policy document, is WID-100 below the minimum stock level and how many units must be reordered?" and expand the document and tool evidence (30 units, minimum 40, 120 − 30 = 90). 3. Ask for PAD-400's discrepancy (−30 units, −33.00). 4. Ask something with no evidence and show the refusal. 5. Observability page: the logged requests. 6. Evaluation page: per-case results.
+1. Knowledge Base: show the 4 indexed documents. 2. Ask "Based on the inventory policy document, is WID-100 below the minimum stock level and how many units must be reordered?" and expand the document and tool evidence (30 units, minimum 40, 120 − 30 = 90). 3. Ask for PAD-400's discrepancy (−30 units, −33.00). 4. Ask something with no evidence and show the refusal. 5. Observability page: the logged requests. 6. Evaluation page: per-case results.
+
+## Bugs found by testing (good stories to tell)
+- **Auth silently disabled:** the API read `.env` relative to its working directory, found nothing, and an empty key meant "no auth". Found by curl-ing without a key (got 200). Fixed: absolute `.env` path and **fail-closed** auth (503 if no key configured).
+- **Adapter crashed on real tool calls:** my dataclass `ToolCall` was put straight into the request JSON. Mocked tests could not see it; the first live run did.
+- **Router misrouted policy questions to database tools** ("stock", "minimum" keywords). Found by per-case evaluation results; fixed and re-measured (tool selection 86% → 100%).
+- **Agent answered without checking the database** ("CAB-300 needs reordering") — fixed with a bounded evidence-completeness nudge.
+- **Misattributed citation:** an answer cited a sales-guidelines chunk for "the calculation". Existence-only validation was not enough; added a lexical support flag (heuristic, disclosed).
+- **NUL byte in a SKU caused a database error (HTTP 500):** fixed with a strict SKU pattern.
+- **Duplicate-upload race** handled via unique-constraint catch; verified with 8 simultaneous uploads (1 accepted, 7 rejected).
+- **N+1 query** in the document list; **UI showed "No documents yet" during an outage** — now a distinct error state with Retry.
+- A placeholder `.env.local` was committed by mistake (no real secret) and removed.
+
+## Honest scope notes
+Multi-agent is a staged pipeline (router/planner → retrieval → data → LLM writer → deterministic verifier), not several independent LLM agents. AWS is a design document only. PyTorch is used for embedding inference, not training. Docker and CI files are written but were not executed locally.

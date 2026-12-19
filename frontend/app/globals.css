@@ -1,3 +1,12 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+html { font-size: 16px; }
+body { background: radial-gradient(1200px 400px at 80% -10%, #D4F2FC 0%, rgba(212,242,252,0) 60%), #F5FBFE; }
+:focus-visible { outline: 3px solid #00AEEF; outline-offset: 2px; }
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "▸"; display: inline-block; margin-right: .5rem; transition: transform .15s; }
+details[open] > summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

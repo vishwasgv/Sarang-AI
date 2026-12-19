@@ -94,3 +94,18 @@ def test_database_outage_returns_503(client):
 
     app.dependency_overrides[get_db] = broken
     assert client.get("/documents").status_code == 503
+
+
+def test_auth_fails_closed_when_key_not_configured(pg, monkeypatch):
+    monkeypatch.setattr(settings, "api_key", "")
+    app.dependency_overrides[get_db] = lambda: pg
+    try:
+        r = TestClient(app).get("/documents")
+        assert r.status_code == 503 and "API_KEY" in r.json()["detail"]
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_wrong_and_missing_keys_rejected(client):
+    assert TestClient(app).get("/documents", headers={"x-api-key": "wrong"}).status_code == 401
+    assert TestClient(app).get("/documents").status_code == 401

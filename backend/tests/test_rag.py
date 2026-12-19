@@ -42,3 +42,14 @@ def test_empty_knowledge_base_skips_llm(pg):
     llm = ScriptedLLM()
     result = answer_from_documents(pg, llm, "anything")
     assert not result.sufficient and llm.calls == []
+
+
+def test_irrelevant_citation_is_flagged_weak():
+    from app.services.rag.service import validate_citations
+    from app.services.retrieval.service import RetrievedChunk
+
+    policy = RetrievedChunk(1, 1, "inventory_policy.md", "Every product must keep at least 40 units on hand. Stock below 40 units must be reordered.", None, 0.6)
+    sales = RetrievedChunk(3, 2, "sales_guidelines.md", "Discounts above 10 percent need written manager approval. Bulk orders of more than 100 units qualify.", None, 0.4)
+    cited, _ = validate_citations("The minimum stock is 40 units on hand [C1]. Therefore reorder 90 units per the calculation [C3].", [policy, sales])
+    flags = {c.chunk_id: c.supported for c in cited}
+    assert flags == {1: True, 3: False}

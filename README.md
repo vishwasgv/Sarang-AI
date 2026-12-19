@@ -61,6 +61,7 @@ python -m venv .venv ; .\.venv\Scripts\pip install -r backend\requirements.txt
 copy .env.example .env                       # set API_KEY, DATABASE_URL, LLM_*
 cd backend ; ..\.venv\Scripts\python -m alembic upgrade head
 ..\.venv\Scripts\python -m app.database.seed                      # demo data
+# dev database on this machine: .\start_dev_db.ps1 (user-space Postgres on :5433)
 ollama pull qwen2.5:3b
 ..\.venv\Scripts\python -m uvicorn app.api.main:app --port 8000
 cd ..\frontend ; copy .env.local.example .env.local ; npm install ; npm run dev
@@ -81,10 +82,33 @@ cd backend ; ..\.venv\Scripts\python -m pytest -q                       # needs 
 ```
 Unit tests use a scripted fake in place of the model, so they verify plumbing, **not model quality**. Live-model behaviour is covered only by the evaluation run.
 
-<!-- RESULTS -->
+## Measured results (real runs, local `qwen2.5:3b` on a CPU laptop)
+Report files are in `evaluation/reports/`; the Evaluation page renders the latest. Dataset: 22 cases (10 document, 7 data, 2 combined, 2 insufficient-evidence, 1 no-tool) over 4 synthetic documents.
+
+| Metric | First run | Final run | What changed between them |
+|---|---|---|---|
+| Retrieval Recall@3 / MRR (12 cases) | 1.00 / 1.00 | 1.00 / 1.00 | Nothing; corpus is tiny, so this is an easy test |
+| Tool selection correct | 86% | **100%** | Router no longer treats "stock/minimum" alone as a data question; clearer tool descriptions |
+| Unnecessary tool-call rate | 18% | **4.5%** (1 case) | Same, plus duplicate-call guard |
+| Tool execution success | 86% (counted a deliberate missing-SKU test as failure) | **100%** | Metric fixed to exclude the intentional-error case |
+| Citation validity (no unresolvable labels) | 100% | **100%** | — |
+| Cited when documents were used | not measured | **92%** | Citation repair turn |
+| Answers with a number not in the evidence | not measured | **0%** | Numeric verifier (reports, never hides) |
+| Content check (string heuristic, not quality) | not measured | 94% (17/18) | — |
+| Mean answer latency | 18.8 s | 15.9 s (combined questions 40–100 s) | — |
+
+**Still failing:** case C02 (CAB-300 reorder) wandered into a valuation instead of concluding "reorder 95". Combined questions are the model's weak spot and the slowest. Citation checks prove a cited chunk exists and was retrieved; a lexical "weak match" flag catches some irrelevant citations but is a heuristic, not a proof of support.
+
+### Test suite
+73 pytest tests pass: chunking, parsing (including a hand-built 2-page PDF to verify real page numbers), embedding dimension, pgvector retrieval, citation integrity, typed tools and `Decimal` money, router/agent behaviour, numeric verifier, API validation and auth, SQL-injection and malformed-input cases, 8-way concurrent upload race, 64 parallel tool reads, and 2 **live-model** tests (combined reorder scenario; prompt injection inside a document). Everything else uses a scripted fake in place of the model, which checks plumbing, not model quality.
+
+### Manual end-to-end and UX testing (browser)
+Driven through the real UI against the real API, database and model: upload list, failed-document display, combined and data questions, loading state, observability and evaluation pages, keyboard focus, phone-width layout (3 pages), and API-down behaviour. Bugs this found and fixed are listed in `INTERVIEW_GUIDE.md`.
+
+
 
 ## Known limitations
-- Tiny corpus (5 short documents): retrieval scores are easy to saturate and do not predict large-corpus behaviour.
+- Tiny corpus (4 short documents): retrieval scores are easy to saturate and do not predict large-corpus behaviour.
 - A 3B CPU model is slow (tens of seconds per answer) and is a weak tool caller; the server compensates with routing, a citation repair turn and validation, not by trusting the model.
 - Chunking is word-window based, not token-exact. Scanned PDFs (no text layer) are rejected; no OCR.
 - Ingestion is synchronous. No per-user auth/RBAC. Single agent, no multi-agent orchestration. No cloud deployment was built.

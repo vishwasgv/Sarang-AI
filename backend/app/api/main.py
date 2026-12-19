@@ -1,4 +1,5 @@
 import logging
+import secrets
 import time
 import uuid
 
@@ -23,7 +24,19 @@ from app.services.llm.adapter import get_llm
 logging.basicConfig(level=logging.INFO, format='{"time":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","msg":"%(message)s"}')
 log = logging.getLogger("sarang_ai")
 settings = get_settings()
-app = FastAPI(title="Sarang AI", version="0.1.0")
+from contextlib import asynccontextmanager
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    import asyncio
+    from app.services.embeddings.service import embed_texts
+
+    asyncio.get_running_loop().run_in_executor(None, embed_texts, ["warm-up"])  # load the model before the first user request
+    yield
+
+
+app = FastAPI(title="Sarang AI", version="0.1.0", lifespan=lifespan)
 app.state.session_factory = SessionLocal
 app.add_middleware(
     CORSMiddleware, allow_origins=settings.cors_origins.split(","), allow_methods=["*"], allow_headers=["*"]
@@ -31,7 +44,9 @@ app.add_middleware(
 
 
 def require_key(x_api_key: str = Header(default="")):
-    if settings.api_key and x_api_key != settings.api_key:
+    if not settings.api_key:  # fail closed: never run unauthenticated because of a missing setting
+        raise HTTPException(503, "Server misconfigured: API_KEY is not set")
+    if not secrets.compare_digest(x_api_key, settings.api_key):
         raise HTTPException(401, "Invalid or missing API key")
 
 
@@ -59,7 +74,12 @@ def _doc_out(db: Session, d: Document) -> dict:
 
 @app.get("/documents", dependencies=[Depends(require_key)])
 def list_documents(db: Session = Depends(get_db)):
-    return [_doc_out(db, d) for d in db.scalars(select(Document).order_by(Document.id.desc()))]
+    counts = dict(db.execute(select(Chunk.document_id, func.count()).group_by(Chunk.document_id)).all())  # one query, not N+1
+    return [
+        {"id": d.id, "name": d.name, "status": d.status, "error": d.error, "chunks": counts.get(d.id, 0),
+         "created_at": d.created_at.isoformat()}
+        for d in db.scalars(select(Document).order_by(Document.id.desc()))
+    ]
 
 
 @app.exception_handler(OperationalError)
